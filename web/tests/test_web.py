@@ -87,13 +87,16 @@ def test_deployed_handler_over_http(server):
 
 
 def test_vercelignore_keeps_what_the_function_needs():
-    """Unanchored ignore patterns match at any depth; one once dropped the engine's database."""
+    """Loose ignore patterns match at any depth; a bare "data" once dropped the engine's database."""
     patterns = [line.strip() for line in (ROOT / ".vercelignore").read_text().splitlines()
                 if line.strip() and not line.startswith("#")]
-    assert patterns and all(p.startswith("/") for p in patterns), "anchor every pattern with a leading slash"
-    needed = ["/api/fee_check.py", "/nyc_bill_check/engine.py", "/nyc_bill_check/data/nyc_energy_baselines.sqlite",
-              "/public/index.html", "/vercel.json"]
+    # Vercel applies the file relative to the repository root, so patterns are full paths under web/.
+    assert patterns and all(p.startswith("web/") for p in patterns), "write every pattern as a path from the repo root"
+    needed = ["web/api/fee_check.py", "web/nyc_bill_check/engine.py", "web/nyc_bill_check/fee.py",
+              "web/nyc_bill_check/data/nyc_energy_baselines.sqlite", "web/public/index.html", "web/vercel.json"]
     for path in needed:
-        assert (ROOT / path.lstrip("/")).exists(), path
+        assert (ROOT.parent / path).exists(), path
         for pattern in patterns:
             assert not (path == pattern or path.startswith(pattern.rstrip("/") + "/")), (pattern, path)
+    for pattern in patterns:
+        assert (ROOT.parent / pattern.rstrip("/")).exists(), f"{pattern} matches nothing"

@@ -1,12 +1,15 @@
-# The deployed function needs only api/, nyc_bill_check/ and public/.
-# Every pattern is anchored with a leading slash. An unanchored "data" would also
-# match nyc_bill_check/data/ and drop the engine's database from the deployment.
-/app.py
-/.streamlit
-/build
-/tests
-/data
-/dev_server.py
-/pyproject.toml
-/requirements-app.txt
-/README.md
+# Files the deployed site does not need. The function uses api/ and nyc_bill_check/;
+# the static site is public/.
+#
+# On git deployments Vercel applies this file relative to the repository root (the
+# project root is web/), so every pattern is a full path from there. Keep them specific:
+# a bare "data" once matched nyc_bill_check/data/ and dropped the engine's database.
+web/app.py
+web/.streamlit/
+web/build/
+web/tests/
+web/data/
+web/dev_server.py
+web/pyproject.toml
+web/requirements-app.txt
+web/README.md
