@@ -137,6 +137,9 @@ be shown without a Stripe account:
 2. `public/pay.html` looks like a payment page and says it is a demo. Its card boxes are prefilled
    with a test card and cannot be edited, so no real card can be typed in. It takes no payment and
    sends nothing anywhere. "Pay $25.00" goes to `/report.html?session_id=demo_...`.
+   As a joke for the demo, "Cancel and go back" slips away to another part of the window when the
+   pointer comes near or a finger taps it. After eight escapes (`DODGES` in `pay.html`) it stays put
+   and works. It never dodges the keyboard, and it keeps still under "reduce motion".
 3. `/api/report` builds the full report from the inputs encoded in that id. The report is marked
    "Demo purchase".
 

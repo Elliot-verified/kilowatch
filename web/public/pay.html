@@ -50,7 +50,11 @@ input:focus-visible,.btn:focus-visible,a:focus-visible{outline:2px solid var(--a
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .btn{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;font-size:16px;border:0;border-radius:12px;padding:13px 16px;cursor:pointer;background:var(--accent);color:#fff;margin-top:6px;text-decoration:none}
 .btn[disabled]{opacity:.65;cursor:progress}
-.back{display:inline-block;margin-top:14px;font-size:13.5px;font-weight:600;color:var(--ink2)}
+.backslot{display:inline-block;margin-top:14px;vertical-align:top}
+.back{display:inline-block;font-size:13.5px;font-weight:600;color:var(--ink2);white-space:nowrap}
+/* Once it starts dodging, the cancel link leaves the card and moves around the window. */
+.back.loose{position:fixed;z-index:10;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 12px;box-shadow:var(--shadow);
+  transition:left .38s cubic-bezier(.2,.8,.2,1),top .38s cubic-bezier(.2,.8,.2,1)}
 .state{text-align:center;padding:48px 24px}
 .state p{color:var(--ink2);margin:8px auto 18px;max-width:46ch}
 .state .btn{display:inline-flex;width:auto;background:var(--ink);color:var(--bg)}
@@ -96,7 +100,7 @@ input:focus-visible,.btn:focus-visible,a:focus-visible{outline:2px solid var(--a
           <p class="muted" id="hint">A test card, filled in for the demo. These boxes can't be edited, so no real card details can be entered.</p>
           <button class="btn" type="submit" id="go">Pay</button>
         </form>
-        <a class="back" href="/">Cancel and go back</a>
+        <span class="backslot" id="backslot"><a class="back" id="back" href="/">Cancel and go back</a></span>
       </section>
     </div>
   </main>
@@ -128,6 +132,48 @@ $("form").addEventListener("submit", function(ev){
   // Nothing is charged. The pause only stands in for the wait of a real payment.
   setTimeout(function(){ window.location.href = "/report.html?session_id=" + encodeURIComponent(session); }, 900);
 });
+
+// ---- A joke for the demo: "Cancel and go back" slips away to another part of the window when the
+// pointer comes near or a finger taps it. After DODGES escapes it stays put and works, so nobody is
+// stuck here. It never dodges the keyboard (Tab, then Enter), and it stays still for people who have
+// asked their device for reduced motion. The Kilowatch logo and the browser's Back button always work.
+var DODGES = 8;
+(function(){
+  var back = $("back"), slot = $("backslot"), left = DODGES, last = 0, swallow = false, PAD = 12;
+  if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  function place(x, y){
+    var r = back.getBoundingClientRect();
+    back.style.left = Math.max(PAD, Math.min(x, window.innerWidth - r.width - PAD)) + "px";
+    back.style.top = Math.max(PAD, Math.min(y, window.innerHeight - r.height - PAD)) + "px";
+  }
+  function dodge(px, py, force){
+    var now = Date.now();
+    if(left <= 0 || (!force && now - last < 420)) return;
+    last = now; left--;
+    var r = back.getBoundingClientRect();
+    if(!back.classList.contains("loose")){
+      slot.style.width = r.width + "px"; slot.style.height = r.height + "px";     // the card keeps its shape
+      back.style.left = (r.left - 13) + "px"; back.style.top = (r.top - 8) + "px"; // same spot, allowing for the pill's padding
+      back.classList.add("loose");
+      r = back.getBoundingClientRect();                                            // also makes the first move animate
+    }
+    var far = Math.min(240, Math.min(window.innerWidth, window.innerHeight) / 2.5), x, y, tries = 0;
+    do {
+      x = PAD + Math.random() * Math.max(0, window.innerWidth - r.width - 2*PAD);
+      y = PAD + Math.random() * Math.max(0, window.innerHeight - r.height - 2*PAD);
+    } while(++tries < 40 && Math.hypot(x + r.width/2 - px, y + r.height/2 - py) < far);
+    place(x, y);
+  }
+  document.addEventListener("pointermove", function(ev){
+    if(ev.pointerType === "touch" || left <= 0 || $("pay").hidden) return;
+    var r = back.getBoundingClientRect(), near = 34;
+    if(ev.clientX > r.left - near && ev.clientX < r.right + near && ev.clientY > r.top - near && ev.clientY < r.bottom + near) dodge(ev.clientX, ev.clientY);
+  });
+  // A tap, or a click quick enough to land: it gets away while it still has escapes left.
+  back.addEventListener("pointerdown", function(ev){ swallow = left > 0; if(swallow) dodge(ev.clientX, ev.clientY, true); });
+  back.addEventListener("click", function(ev){ if(swallow && ev.detail !== 0) ev.preventDefault(); swallow = false; });
+  window.addEventListener("resize", function(){ if(back.classList.contains("loose")) place(parseFloat(back.style.left), parseFloat(back.style.top)); });
+})();
 })();
 </script>
 </body>
