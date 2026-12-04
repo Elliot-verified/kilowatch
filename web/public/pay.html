@@ -134,10 +134,11 @@ $("form").addEventListener("submit", function(ev){
 });
 
 // ---- A joke for the demo: "Cancel and go back" slips away to another part of the window when the
-// pointer comes near or a finger taps it. After DODGES escapes it stays put and works, so nobody is
-// stuck here. It never dodges the keyboard (Tab, then Enter), and it stays still for people who have
-// asked their device for reduced motion. The Kilowatch logo and the browser's Back button always work.
-var DODGES = 8;
+// pointer comes near or a finger taps it, and it never tires: with a mouse or a finger it cannot be
+// caught. (Set DODGES to a number and it stays put and works after that many escapes.) The ways out
+// are the Kilowatch logo, the browser's Back button and the keyboard (Tab, then Enter), which it
+// never dodges. It stays still for people who have asked their device for reduced motion.
+var DODGES = Infinity;
 (function(){
   var back = $("back"), slot = $("backslot"), left = DODGES, last = 0, swallow = false, PAD = 12;
   if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;

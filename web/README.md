@@ -138,8 +138,10 @@ be shown without a Stripe account:
    with a test card and cannot be edited, so no real card can be typed in. It takes no payment and
    sends nothing anywhere. "Pay $25.00" goes to `/report.html?session_id=demo_...`.
    As a joke for the demo, "Cancel and go back" slips away to another part of the window when the
-   pointer comes near or a finger taps it. After eight escapes (`DODGES` in `pay.html`) it stays put
-   and works. It never dodges the keyboard, and it keeps still under "reduce motion".
+   pointer comes near or a finger taps it, without end, so a mouse or a finger never catches it
+   (`DODGES` in `pay.html`; set a number to make it give up after that many escapes). The ways out
+   are the Kilowatch logo, the browser's Back button and the keyboard, which it never dodges. It
+   keeps still under "reduce motion".
 3. `/api/report` builds the full report from the inputs encoded in that id. The report is marked
    "Demo purchase".
 
