@@ -158,11 +158,15 @@ var DODGES = Infinity;
       back.classList.add("loose");
       r = back.getBoundingClientRect();                                            // also makes the first move animate
     }
-    var far = Math.min(240, Math.min(window.innerWidth, window.innerHeight) / 2.5), x, y, tries = 0;
+    // Land well away from the pointer, and never on the Pay button: a click meant for this link
+    // must not turn into a payment.
+    var far = Math.min(240, Math.min(window.innerWidth, window.innerHeight) / 2.5), pay = $("go").getBoundingClientRect(), x, y, tries = 0;
+    var onPay = function(){ return x < pay.right + 10 && x + r.width > pay.left - 10 && y < pay.bottom + 10 && y + r.height > pay.top - 10; };
     do {
       x = PAD + Math.random() * Math.max(0, window.innerWidth - r.width - 2*PAD);
       y = PAD + Math.random() * Math.max(0, window.innerHeight - r.height - 2*PAD);
-    } while(++tries < 40 && Math.hypot(x + r.width/2 - px, y + r.height/2 - py) < far);
+    } while(++tries < 60 && (onPay() || Math.hypot(x + r.width/2 - px, y + r.height/2 - py) < far));
+    if(onPay()) y = pay.top - r.height - 14;        // out of tries: sit just above the button instead
     place(x, y);
   }
   document.addEventListener("pointermove", function(ev){
