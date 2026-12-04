@@ -1,14 +1,28 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/fee_check.py": {
+      "includeFiles": "nyc_bill_check/**"
+    }
+  },
   "rewrites": [
-    { "source": "/api/fee-check", "destination": "/api/fee_check" }
+    {
+      "source": "/api/fee-check",
+      "destination": "/api/fee_check"
+    }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
       ]
     }
   ]

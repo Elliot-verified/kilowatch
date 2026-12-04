@@ -168,7 +168,7 @@ Streamlit is installed.
 
 ## Hosting
 
-Deployed on Vercel from this folder (project root `web`). `public/` is served as static files and
+Deploys on Vercel from this folder (project `kilowatch`, root directory `web`) on every push to `main`. `public/` is served as static files and
 `api/fee_check.py` runs as a Python function. Nothing needs installing: the engine uses only the
 standard library.
 
