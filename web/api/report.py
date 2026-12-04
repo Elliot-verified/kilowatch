@@ -1,6 +1,7 @@
 """Vercel Python function: GET /api/report?session_id=cs_...
 
 Returns the fee report for a Stripe Checkout session, only if Stripe confirms it was paid.
+In demo mode (no Stripe key) it takes a demo session id (demo_...) instead and nothing was paid.
 """
 import sys
 from http.server import BaseHTTPRequestHandler

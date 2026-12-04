@@ -2,15 +2,19 @@
 
     python dev_server.py                       # http://localhost:4173
     python dev_server.py 8000
-    python dev_server.py --fake-payments       # try the paid report without a Stripe account
+    python dev_server.py --fake-payments       # exercise the Stripe code path without a Stripe account
 
 Production runs on Vercel (public/ as static files, api/*.py as functions). This server runs the
 same function handlers, so what works here works there.
 
+With no Stripe key set, here or in production, the report is sold through the demo checkout
+(``public/pay.html``), which takes no payment. Nothing extra is needed to try it.
+
 Two things exist only here, never in production:
 
-- ``--fake-payments`` swaps Stripe for an in-memory stand-in. "Checkout" is a local page that marks
-  the purchase paid and sends you to the report. No money, no Stripe account, no network.
+- ``--fake-payments`` swaps Stripe for an in-memory stand-in, to exercise the real Stripe code path
+  (unpaid sessions are refused, paid ones release the report). "Checkout" is a local address that
+  marks the purchase paid and sends you to the report. No money, no Stripe account, no network.
 - ``/api/follow-up`` is answered by a stub that keeps submissions in memory. In production that path
   is forwarded to the Kilowatch backend, which stores them.
 """

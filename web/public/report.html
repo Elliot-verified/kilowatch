@@ -70,6 +70,14 @@ td.basis{white-space:normal;text-align:left;font-size:13px;color:var(--muted);mi
 .pill.s{color:var(--accent);background:var(--accent-soft)}
 .sample{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:18px;border-style:dashed;box-shadow:none;color:var(--ink2)}
 .sample strong{color:var(--ink)}
+/* Paid report only: send it to the landlord. Never printed. */
+.send p{color:var(--ink2);margin-bottom:14px}
+.send label{display:block;font-size:12.5px;font-weight:700;color:var(--ink2);margin-bottom:12px;max-width:420px}
+.send input{display:block;width:100%;margin-top:5px;font:inherit;font-weight:400;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.send input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.send .acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.blue{background:var(--accent);color:#fff}
 /* Sample only: withheld sections. The values under the blur are placeholders, not the real figures. */
 .blur{filter:blur(5px);user-select:none;-webkit-user-select:none;pointer-events:none}
 .locknote{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:8px 12px;margin:12px 0;text-align:left;white-space:normal}
@@ -142,10 +150,58 @@ function fail(title, text){
   $("st_h").textContent = title; $("st_p").textContent = text; $("st_a").hidden = false;
 }
 
-function draw(r, testMode, sample){
+// The address a landlord opens: the same report, without the tenant's "send it" card.
+function sharedLink(session){ return location.origin + "/report.html?session_id=" + encodeURIComponent(session) + "&shared=1"; }
+
+// The email a tenant sends: their own letter if they wrote one on the fee check page, otherwise a
+// short one built from the report, followed by the link to this report.
+function emailBody(r, who, link){
+  var text = (who.letter || "").trim();
+  if(!text){
+    var by = new Date(Date.now() + 14*864e5).toLocaleDateString("en-US",{month:"long", day:"numeric", year:"numeric"});
+    var L = ["Dear " + (who.landlord || "Building management") + ",", "",
+      "I'm writing about the flat energy fee for " + (who.address || "my apartment") + ". I pay " + m0(r.fee) + " a month. I compared the fee with public data for similar New York City homes:", ""];
+    r.letterPoints.forEach(function(pt){ L.push("- " + pt); });
+    L.push("", "Could you share how the fee is calculated, for example the building's actual energy cost for my unit? If the fee is higher than that cost, I'd ask that it be adjusted.", "",
+      "I'd appreciate a reply by " + by + ". Thank you for looking into it.", "", "Sincerely,", who.name || "[Your name]");
+    if(who.address) L.push(who.address);
+    text = L.join("\n");
+  }
+  return text + "\n\nThe full report behind these figures, with month-by-month costs, rates, method and sources:\n" + link + "\n";
+}
+
+function sendCard(r, who, session){
+  var c = card("Send this report to your landlord"); c.classList.add("send","noprint");
+  c.appendChild(el("p", null, "This opens a draft in your own email app with your letter and a link to this report. Nothing is sent until you press send."));
+  var lab = el("label", null, "Landlord's email"), input = el("input");
+  input.type = "email"; input.id = "to"; input.autocomplete = "off"; input.placeholder = "manager@example.com"; input.value = who.landlordEmail || "";
+  lab.htmlFor = "to"; lab.appendChild(input); c.appendChild(lab);
+  var acts = el("div","acts"), link = sharedLink(session);
+  var mail = el("a","btn blue","Email it to my landlord"); mail.href = "mailto:";
+  mail.addEventListener("click", function(){
+    var to = input.value.trim();
+    if(!/^[^\s@,;?&]+@[^\s@,;?&]+\.[^\s@,;?&]{2,}$/.test(to)) to = "";
+    this.href = "mailto:" + to + "?subject=" + encodeURIComponent("Question about my flat energy fee, with a report") +
+      "&body=" + encodeURIComponent(emailBody(r, who, link).replace(/\r?\n/g, "\r\n"));
+  });
+  var copy = el("button","btn ghost","Copy the report link"); copy.type = "button";
+  var said = el("span","note"); said.setAttribute("role","status"); said.style.marginTop = "0";
+  copy.addEventListener("click", function(){
+    var done = function(){ said.textContent = "Link copied."; setTimeout(function(){ said.textContent = ""; }, 1800); };
+    try { navigator.clipboard.writeText(link).then(done, function(){ window.prompt("Copy this link", link); }); } catch(e){ window.prompt("Copy this link", link); }
+  });
+  acts.appendChild(mail); acts.appendChild(copy); acts.appendChild(said); c.appendChild(acts);
+  c.appendChild(el("p","note","Anyone with the link can open this report, so share it only with people who should see it. You can also print it or save it as a PDF and attach that instead."));
+  return c;
+}
+
+function draw(r, mode, sample){
+  // mode: {test, demo, session, shared} for a bought report; ignored for the sample.
+  mode = mode || {};
+  var testMode = mode.test, shared = mode.shared;
   var root = $("rep"), mn = r.monthName || "", high = r.verdict === "well_above" || r.verdict === "above";
   var who = {};
-  if(!sample){ try { who = JSON.parse(localStorage.getItem("kw_report_for") || "{}") || {}; } catch(e){} }
+  if(!sample && !shared){ try { who = JSON.parse(localStorage.getItem("kw_report_for") || "{}") || {}; } catch(e){} }
 
   if(sample){
     // Stays on the page when printed, so a sample cannot pass for someone's own report.
@@ -160,7 +216,9 @@ function draw(r, testMode, sample){
   // Summary
   var top = el("section","card");
   var h1 = el("h1", null, r.title);
-  if(sample) h1.appendChild(el("span","pill s","Sample")); else if(testMode) h1.appendChild(el("span","pill","Test purchase"));
+  if(sample) h1.appendChild(el("span","pill s","Sample"));
+  else if(mode.demo) h1.appendChild(el("span","pill","Demo purchase"));
+  else if(testMode) h1.appendChild(el("span","pill","Test purchase"));
   top.appendChild(h1);
   var when = new Date(r.generated + "T12:00:00").toLocaleDateString("en-US",{month:"long", day:"numeric", year:"numeric"});
   var forWhom = [who.name, who.address].filter(Boolean).join(", ");
@@ -180,6 +238,9 @@ function draw(r, testMode, sample){
   });
   top.appendChild(nums);
   root.appendChild(top);
+
+  // The tenant's next step. Left out of the sample and of the copy a landlord opens.
+  if(!sample && !shared && mode.session) root.appendChild(sendCard(r, who, mode.session));
 
   // Figures behind the letter
   var pts = card("The figures behind your letter");
@@ -261,7 +322,7 @@ function draw(r, testMode, sample){
   });
   so.appendChild(ul);
   so.appendChild(el("p","note", r.caveat));
-  so.appendChild(el("p","note","Calculated by " + r.engine + "." + (sample ? "" : " Keep this page's address: it is your link back to this report.")));
+  so.appendChild(el("p","note","Calculated by " + r.engine + "." + (sample || shared ? "" : " Keep this page's address: it is your link back to this report.")));
   root.appendChild(so);
 
   $("state").hidden = true; root.hidden = false; $("print").hidden = false;
@@ -274,7 +335,7 @@ if(query.has("sample")){
   $("st_h").textContent = "Loading the sample report"; $("st_p").textContent = "One moment.";
   fetch("/api/sample-report", {headers:{Accept:"application/json"}})
     .then(function(res){ return res.ok ? res.json() : Promise.reject(new Error("HTTP " + res.status)); })
-    .then(function(d){ if(!d.ok || !d.report) throw new Error("bad response"); draw(d.report, false, true); })
+    .then(function(d){ if(!d.ok || !d.report) throw new Error("bad response"); draw(d.report, null, true); })
     .catch(function(){ fail("We couldn't load the sample", "Check your connection and reload this page."); });
 } else if(!session){
   fail("No report here yet", "The report is created after purchase. Start with the fee check and choose the full report.");
@@ -282,7 +343,7 @@ if(query.has("sample")){
   fetch("/api/report?session_id=" + encodeURIComponent(session), {headers:{Accept:"application/json"}})
     .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(d){ return {status:res.status, body:d}; }); })
     .then(function(x){
-      if(x.status === 200 && x.body.ok && x.body.report) draw(x.body.report, x.body.testMode);
+      if(x.status === 200 && x.body.ok && x.body.report) draw(x.body.report, {test:x.body.testMode, demo:x.body.demo, session:session, shared:query.has("shared")});
       else if(x.status === 402) fail("This report hasn't been paid for", "The checkout wasn't completed, so there is nothing to show. You haven't been charged.");
       else if(x.status === 503) fail("Reports aren't available right now", "Purchases are switched off at the moment. Please try again later.");
       else fail("We couldn't open this report", x.body.error || "Please check the link, or start again from the fee check.");

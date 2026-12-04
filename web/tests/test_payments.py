@@ -1,4 +1,5 @@
-"""The Stripe paywall, tested against a stand-in for Stripe's API. No network, no real keys."""
+"""The Stripe paywall, tested against a stand-in for Stripe's API, and the demo checkout that
+replaces it when no Stripe key is set. No network, no real keys."""
 import json
 import threading
 import urllib.error
@@ -7,7 +8,8 @@ import urllib.request
 import pytest
 
 from nyc_bill_check import payments
-from nyc_bill_check.payments import PaymentConfig, PaymentError, create_checkout, paid_inputs
+from nyc_bill_check.payments import (PaymentConfig, PaymentError, create_checkout, demo_inputs,
+                                     demo_session_id, paid_inputs)
 from nyc_bill_check.web import checkout_response, report_config_response, report_response
 
 ENV = {"STRIPE_SECRET_KEY": "sk_test_stand_in", "REPORT_PRICE_CENTS": "500"}
@@ -36,21 +38,27 @@ class StandIn:
 
 # ---- configuration ----
 @pytest.mark.parametrize("env", [
-    {}, {"STRIPE_SECRET_KEY": "sk_test_x"}, {"REPORT_PRICE_CENTS": "500"},
+    {"REPORT_DEMO": "0"}, {"REPORT_DEMO": "off", "REPORT_PRICE_CENTS": "500"},      # no key, demo switched off
     {"STRIPE_SECRET_KEY": "pk_test_publishable", "REPORT_PRICE_CENTS": "500"},      # not a secret key
+    {"STRIPE_SECRET_KEY": "pk_test_publishable"},                                   # ... and no fall back to the demo
     {"STRIPE_SECRET_KEY": "sk_test_x", "REPORT_PRICE_CENTS": "free"},
     {"STRIPE_SECRET_KEY": "sk_test_x", "REPORT_PRICE_CENTS": "10"},                 # below Stripe's minimum
     {"STRIPE_SECRET_KEY": "sk_test_x", "REPORT_PRICE_CENTS": "500", "REPORT_CURRENCY": "dollars"},
+    {"REPORT_PRICE_CENTS": "free"}, {"REPORT_CURRENCY": "dollars"},                 # bad settings switch the demo off too
 ])
-def test_payments_are_off_unless_fully_configured(env):
+def test_the_report_is_not_on_sale_when_misconfigured_or_switched_off(env):
     assert PaymentConfig.from_env(env) is None
     assert report_config_response(env) == (200, {"enabled": False})
     assert checkout_response(INPUTS, "https://site.test", env)[0] == 503
     assert report_response({"session_id": "cs_test_00000000abcdef"}, env)[0] == 503
+    assert report_response({"session_id": demo_session_id("fee=155.0")}, env)[0] == 503
 
 
 def test_config_and_price_text():
-    assert report_config_response(ENV) == (200, {"enabled": True, "price": "$5", "testMode": True})
+    assert report_config_response(ENV) == (200, {"enabled": True, "price": "$5", "testMode": True, "demo": False})
+    # The price defaults to $25 when only the key is set.
+    assert report_config_response({"STRIPE_SECRET_KEY": "sk_live_x"}) == (
+        200, {"enabled": True, "price": "$25", "testMode": False, "demo": False})
     live = PaymentConfig.from_env({"STRIPE_SECRET_KEY": "sk_live_x", "REPORT_PRICE_CENTS": "499"})
     assert live.price_text == "$4.99" and not live.test_mode
     assert PaymentConfig.from_env({**ENV, "REPORT_CURRENCY": "EUR"}).price_text == "5 EUR"
@@ -107,7 +115,7 @@ def test_report_is_only_released_for_a_paid_session():
 
     stripe.pay(sid)
     status, body = report_response({"session_id": sid}, ENV, stripe)
-    assert status == 200 and body["paid"] and body["testMode"]
+    assert status == 200 and body["paid"] and body["testMode"] and body["demo"] is False
     report = body["report"]
     assert report["fee"] == 155 and report["month"] == 7 and report["verdict"] == "below"
     assert len(report["months"]) == 12 and report["sources"]
@@ -145,6 +153,90 @@ def test_library_functions_directly():
         paid_inputs(config, sid, lambda *a: (500, {}))
 
 
+# ---- the demo checkout: what runs when no Stripe key is set ----
+def test_demo_checkout_is_on_at_25_dollars_without_a_stripe_key():
+    assert report_config_response({}) == (200, {"enabled": True, "price": "$25", "testMode": False, "demo": True})
+    assert report_config_response({"REPORT_PRICE_CENTS": "1999"})[1]["price"] == "$19.99"
+    config = PaymentConfig.from_env({})
+    assert config.demo and config.secret_key == "" and config.price_cents == 2500 and not config.test_mode
+
+
+def test_demo_checkout_never_contacts_stripe_and_opens_the_report():
+    def stripe(*args):
+        raise AssertionError("the demo must not call Stripe")
+    status, body = checkout_response({**INPUTS, "month": "7"}, "https://site.test/", {}, stripe)
+    assert status == 200 and body["demo"] is True
+    page, session = body["url"].split("?session_id=")
+    assert page == "https://site.test/pay.html" and payments.DEMO_SESSION_ID.match(session)
+    assert "month=7" in demo_inputs(session)
+
+    status, body = report_response({"session_id": session}, {}, stripe)
+    assert status == 200 and body["paid"] and body["demo"] is True and body["testMode"] is False
+    report = body["report"]
+    assert report["fee"] == 155 and report["month"] == 7 and len(report["months"]) == 12
+    assert "locked" not in report and report["rates"] and len(report["method"]) == 8      # the whole report
+    json.dumps(body)
+
+
+def test_demo_checkout_refuses_unusable_inputs():
+    assert checkout_response({"fee": "0"}, "https://site.test", {})[0] == 400
+    assert checkout_response({"fee": "100", "borough": "hoboken"}, "https://site.test", {})[0] == 400
+
+
+@pytest.mark.parametrize("session_id", [
+    "", "demo_", "demo_!!!!", "demo_" + "A" * 701, "cs_test_00000000abcdef",
+    "demo_AAAA",                                   # decodes to bytes that are not text
+    demo_session_id("fee=0"),                      # well formed, but not a usable fee check
+    demo_session_id("borough=hoboken&fee=100"),
+    demo_session_id("x" * 501),
+])
+def test_bad_demo_sessions_get_no_report(session_id):
+    status, body = report_response({"session_id": session_id}, {})
+    assert status == 400 and body["ok"] is False and "report" not in body
+
+
+def test_demo_links_stop_working_once_stripe_is_on():
+    stripe = StandIn()
+    session = demo_session_id("fee=155.0&bedrooms=1")
+    assert report_response({"session_id": session}, {}, stripe)[0] == 200
+    status, body = report_response({"session_id": session}, ENV, stripe)
+    assert status == 400 and "not valid" in body["error"] and stripe.calls == []
+    # And with Stripe on, checkout goes to Stripe, not to the demo page.
+    assert "pay.html" not in checkout_response(INPUTS, "https://site.test", ENV, stripe)[1]["url"]
+
+
+def test_demo_session_ids_round_trip():
+    for query in ["fee=155.0", "fee=99.5&borough=staten&type=sfd&month=12&sqft=1850.0&gas_company=ngrid"]:
+        assert demo_inputs(demo_session_id(query)) == query
+        assert "=" not in demo_session_id(query) and "+" not in demo_session_id(query)
+
+
+def test_demo_flow_over_http(monkeypatch):
+    import dev_server
+    for name in ("STRIPE_SECRET_KEY", "REPORT_PRICE_CENTS", "REPORT_CURRENCY", "REPORT_DEMO", "SITE_URL"):
+        monkeypatch.delenv(name, raising=False)
+    server = dev_server.make_server(0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        assert _get(f"{base}/api/report-config")[1] == {"enabled": True, "price": "$25", "testMode": False, "demo": True}
+        request = urllib.request.Request(f"{base}/api/checkout", method="POST", headers={"Content-Type": "application/json"},
+                                         data=json.dumps({"query": "fee=155&bedrooms=1&people=2"}).encode())
+        with urllib.request.urlopen(request) as res:
+            pay_url = json.loads(res.read())["url"]
+        assert pay_url.startswith(f"{base}/pay.html?session_id=demo_")
+        with urllib.request.urlopen(pay_url) as page:
+            html = page.read().decode()
+        # The demo page says what it is, and its card boxes cannot take a real card.
+        assert "Demo checkout." in html and "No payment is taken" in html
+        assert html.count("<input") == 3 and html.count(" readonly") == 3
+        status, body, res = _get(f"{base}/api/report?session_id={pay_url.split('=', 1)[1]}")
+        assert status == 200 and body["demo"] and body["report"]["verdict"] == "well_above"
+        assert res.headers["Cache-Control"] == "no-store"
+    finally:
+        server.shutdown()
+
+
 # ---- the whole flow over HTTP, through the real function handlers ----
 @pytest.fixture()
 def site(monkeypatch):
@@ -167,7 +259,7 @@ def _get(url):
 
 def test_purchase_flow_over_http(site):
     base, fake = site
-    assert _get(f"{base}/api/report-config")[1] == {"enabled": True, "price": "$5", "testMode": True}
+    assert _get(f"{base}/api/report-config")[1] == {"enabled": True, "price": "$5", "testMode": True, "demo": False}
 
     request = urllib.request.Request(f"{base}/api/checkout", method="POST", headers={"Content-Type": "application/json"},
                                      data=json.dumps({"query": "fee=155&bedrooms=1&people=2"}).encode())

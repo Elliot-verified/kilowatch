@@ -1,7 +1,8 @@
 """Vercel Python function: POST /api/checkout with JSON {"query": "<fee-check inputs>"}.
 
-Starts a Stripe Checkout purchase of the report for those inputs and returns Stripe's payment
-page URL. Card details are entered on Stripe's site; they never reach this function.
+Starts a purchase of the report for those inputs and returns the payment page URL. With a Stripe
+key set that is Stripe's hosted page: card details are entered on Stripe's site and never reach
+this function. With no key it is this site's demo checkout (/pay.html), which takes no payment.
 """
 import sys
 from http.server import BaseHTTPRequestHandler

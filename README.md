@@ -6,7 +6,7 @@ An iOS app that links to a customer's Con Edison account, explains their electri
 
 The front door of Kilowatch: is the flat energy fee a landlord charges in line with similar New York homes? It needs no utility account and uses public data. If the fee runs high, it drafts a letter to the landlord.
 
-- **Web app** in `web/`, live at https://kilowatch-six.vercel.app: a static page plus a Python engine (`nyc_bill_check`, Team 107's model) served as Vercel functions. It compares against the whole year or a chosen month, drafts the landlord letter, opens it in the tenant's email app, takes optional follow-up sign-ups, and can sell a printable report through Stripe Checkout. See `web/README.md`.
+- **Web app** in `web/`, live at https://kilowatch-six.vercel.app: a static page plus a Python engine (`nyc_bill_check`, Team 107's model) served as Vercel functions. It compares against the whole year or a chosen month, drafts the landlord letter, opens it in the tenant's email app, takes optional follow-up sign-ups, and offers a $25 full report to send to the landlord, sold through a demo checkout until a Stripe key is set. See `web/README.md`.
 - **iOS app**: the same check is the first tab (`Kilowatch/Features/FeeCheck/`), with a Swift port of the model that runs offline. Its tests pin it to the same reference values as the web page. It has the whole-year comparison only; the month choice, email button, follow-up and paid report are web-only so far.
 
 The bill-import features below remain in the iOS app under "My usage".

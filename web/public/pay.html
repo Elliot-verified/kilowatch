@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Demo checkout · Kilowatch</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1013" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+/* The demo checkout: a stand-in for a payment page. It takes no payment and sends nothing anywhere.
+   The card fields are read-only and prefilled, so nobody can type a real card into them. */
+:root{
+  color-scheme:light;
+  --bg:#F6F7F9; --surface:#FFFFFF; --ink:#0D0F12; --ink2:#3B4049; --muted:#646B77; --line:#E3E6EB; --soft:#EEF1F5;
+  --accent:#3B5BFD; --accent-soft:#E9EDFF; --warn:#A45F00; --warn-soft:#FFF1D6;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px rgba(16,24,40,.06);
+  --font:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --display:"Inter Display","Inter",-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  color-scheme:dark;
+  --bg:#0E1013; --surface:#161A1F; --ink:#F1F3F6; --ink2:#C9CED6; --muted:#98A0AC; --line:#2A2F37; --soft:#1E232A;
+  --accent:#7D92FF; --accent-soft:#1F2647; --warn:#E5A84A; --warn-soft:#33270F;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35) }}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:18px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
+.mark{width:30px;height:30px;border-radius:9px;background:var(--ink);display:grid;place-items:center}
+.mark svg{width:16px;height:16px}
+.demo{font-size:13.5px;color:var(--warn);background:var(--warn-soft);border-radius:12px;padding:10px 14px;margin-bottom:18px}
+.demo strong{font-weight:800}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:24px}
+h1{font-family:var(--display);font-size:20px;letter-spacing:-.02em;margin:0 0 4px}
+h2{font-family:var(--display);font-size:17px;letter-spacing:-.01em;margin:0 0 14px}
+p{margin:0}
+.muted{color:var(--muted);font-size:13.5px}
+.price{font-family:var(--display);font-size:40px;font-weight:700;letter-spacing:-.03em;line-height:1.1;margin:14px 0 2px;font-variant-numeric:tabular-nums}
+ul{margin:16px 0 0;padding-left:20px;color:var(--ink2);font-size:14px}
+li{margin:5px 0}
+.row{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);margin-top:18px;padding-top:14px;font-weight:700}
+label{display:block;font-size:12.5px;font-weight:700;color:var(--ink2);margin:0 0 12px}
+input{display:block;width:100%;margin-top:5px;font:inherit;font-weight:500;font-size:16px;font-variant-numeric:tabular-nums;color:var(--muted);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:not-allowed}
+input:focus-visible,.btn:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;font-size:16px;border:0;border-radius:12px;padding:13px 16px;cursor:pointer;background:var(--accent);color:#fff;margin-top:6px;text-decoration:none}
+.btn[disabled]{opacity:.65;cursor:progress}
+.back{display:inline-block;margin-top:14px;font-size:13.5px;font-weight:600;color:var(--ink2)}
+.state{text-align:center;padding:48px 24px}
+.state p{color:var(--ink2);margin:8px auto 18px;max-width:46ch}
+.state .btn{display:inline-flex;width:auto;background:var(--ink);color:var(--bg)}
+@media (max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}.card{padding:18px}.price{font-size:34px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/" aria-label="Kilowatch fee check"><span class="mark" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M9.2 1.5 3.6 9h3.9l-.9 5.5L12.4 7H8.5l.7-5.5Z" fill="#FFD43B"/></svg></span>Kilowatch</a>
+  </header>
+
+  <section class="card state" id="state" aria-live="polite">
+    <h1 id="st_h">Opening checkout</h1>
+    <p id="st_p">One moment.</p>
+    <a class="btn" id="st_a" href="/" hidden>Back to the fee check</a>
+  </section>
+
+  <main id="pay" hidden>
+    <p class="demo" role="note"><strong>Demo checkout.</strong> This page shows how buying the report will work. No payment is taken and nothing here is sent anywhere.</p>
+    <div class="grid">
+      <section class="card" aria-labelledby="what">
+        <h1 id="what">Full energy fee report</h1>
+        <p class="muted">Ready to send to your landlord</p>
+        <p class="price" id="price"></p>
+        <p class="muted">One-time</p>
+        <ul>
+          <li>Every month of the year, compared with your fee</li>
+          <li>The rates used and where each one comes from</li>
+          <li>The method, step by step, and every source</li>
+          <li>A link you can email to your landlord, and a printable copy</li>
+        </ul>
+        <div class="row"><span>Total today</span><span id="total"></span></div>
+      </section>
+      <section class="card" aria-labelledby="how">
+        <h2 id="how">Pay with card</h2>
+        <form id="form" novalidate>
+          <label for="card">Card number<input id="card" type="text" value="4242 4242 4242 4242" readonly aria-describedby="hint"></label>
+          <div class="two">
+            <label for="exp">Expiry<input id="exp" type="text" value="12 / 34" readonly aria-describedby="hint"></label>
+            <label for="cvc">Security code<input id="cvc" type="text" value="123" readonly aria-describedby="hint"></label>
+          </div>
+          <p class="muted" id="hint">A test card, filled in for the demo. These boxes can't be edited, so no real card details can be entered.</p>
+          <button class="btn" type="submit" id="go">Pay</button>
+        </form>
+        <a class="back" href="/">Cancel and go back</a>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+function fail(title, text){ $("st_h").textContent = title; $("st_p").textContent = text; $("st_a").hidden = false; }
+var session = new URLSearchParams(location.search).get("session_id") || "";
+if(!/^demo_[A-Za-z0-9_-]{4,700}$/.test(session)){
+  fail("Nothing to check out", "Start with the fee check and choose the full report.");
+  return;
+}
+fetch("/api/report-config", {headers:{Accept:"application/json"}})
+  .then(function(res){ return res.ok ? res.json() : Promise.reject(new Error("HTTP " + res.status)); })
+  .then(function(c){
+    if(!c.enabled || !c.demo){ fail("The demo checkout is switched off", "Start again from the fee check to buy the report."); return; }
+    var price = /\.\d\d$/.test(c.price) || !/^\$/.test(c.price) ? c.price : c.price + ".00";
+    $("price").textContent = price; $("total").textContent = price; $("go").textContent = "Pay " + price;
+    $("state").hidden = true; $("pay").hidden = false;
+  })
+  .catch(function(){ fail("We couldn't open checkout", "Check your connection and reload this page."); });
+$("form").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var go = $("go"); if(go.disabled) return;
+  go.disabled = true; go.textContent = "Processing the demo payment";
+  // Nothing is charged. The pause only stands in for the wait of a real payment.
+  setTimeout(function(){ window.location.href = "/report.html?session_id=" + encodeURIComponent(session); }, 900);
+});
+})();
+</script>
+</body>
+</html>

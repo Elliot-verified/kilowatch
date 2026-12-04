@@ -260,8 +260,8 @@ textarea#lt{min-height:420px;font-size:14.5px;line-height:1.6;resize:vertical;pa
         <span class="note" id="ctanote"></span>
       </div>
       <div class="offer" id="offer">
-        <div><strong>The full report</strong>Month-by-month costs, the rates and method, and every source, in one document you can print and attach to your letter. <a href="/report.html?sample=1" target="_blank" rel="noopener">See a sample report</a></div>
-        <button class="btn ghost" type="button" id="buy" hidden>Get the report · <span id="price"></span></button>
+        <div><strong>Send your landlord the full report</strong>Month-by-month costs, the rates and method, and every source, in one document. After checkout you email it to your landlord with your letter, or print it. <a href="/report.html?sample=1" target="_blank" rel="noopener">See a sample report</a></div>
+        <button class="btn ghost" type="button" id="buy" hidden>Send the full report · <span id="price"></span></button>
         <span class="note" id="buynote" role="status"></span>
       </div>
       <p class="note">A gap is a reason to ask, not proof of an overcharge. Usage varies from home to home, so we show a range and ask your landlord to explain the fee.</p>
@@ -604,18 +604,24 @@ if(typeof fetch === "function"){
     if(!c) return;
     if(!c.enabled){ $("buynote").textContent = "Not on sale yet."; return; }
     $("price").textContent = c.price; $("buy").hidden = false;
-    if(c.testMode) $("buynote").textContent = "Test mode. No real charge.";
+    if(c.demo) $("buynote").textContent = "Demo checkout. No real charge.";
+    else if(c.testMode) $("buynote").textContent = "Test mode. No real charge.";
   }).catch(function(){});
 }
 $("buy").addEventListener("click", function(){
   var s = render(), btn = $("buy"), note = $("buynote"); if(!s) return;
-  btn.disabled = true; note.textContent = "Opening secure checkout.";
-  try { localStorage.setItem("kw_report_for", JSON.stringify({name:$("nm").value.trim(), address:$("ad").value.trim()})); } catch(e){}
+  btn.disabled = true; note.textContent = "Opening checkout.";
+  // Kept in this browser only, so the report page can address the email. Never sent to the server.
+  var lt = $("letter").hidden ? "" : $("lt").value;
+  try { localStorage.setItem("kw_report_for", JSON.stringify({name:$("nm").value.trim(), address:$("ad").value.trim(),
+    landlord:$("ll").value.trim(), landlordEmail:$("le").value.trim(), letter:lt})); } catch(e){}
   fetch("/api/checkout", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({query:engineQuery(s.i)})})
     .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(d){ if(!res.ok || !d.ok || !d.url) throw new Error(d.error || "Could not start checkout. Please try again."); return d.url; }); })
     .then(function(url){ window.location.href = url; })
     .catch(function(e){ btn.disabled = false; note.textContent = e.message || "Could not start checkout. Please try again."; });
 });
+// Coming back from checkout with the browser's Back button: make the button usable again.
+window.addEventListener("pageshow", function(){ $("buy").disabled = false; if($("buynote").textContent === "Opening checkout.") $("buynote").textContent = ""; });
 render();
 })();
 </script>

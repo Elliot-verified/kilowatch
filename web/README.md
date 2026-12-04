@@ -22,11 +22,14 @@ the built-in estimate stays on screen and the page says so.
 
 ```bash
 python dev_server.py                    # http://localhost:4173, the page plus the API
-python dev_server.py --fake-payments    # also switch on the paid report, with a stand-in for Stripe
+python dev_server.py --fake-payments    # exercise the Stripe code path, with a stand-in for Stripe
 ```
 
-With `--fake-payments`, "checkout" is a local page that marks the purchase paid and sends you to the
-report. No Stripe account, no money, no network. That stand-in exists only in `dev_server.py`.
+With no Stripe key set, the report is sold through the demo checkout, the same as on the hosted
+site (see "The paid report"). `--fake-payments` instead swaps Stripe for an in-memory stand-in, so
+the real paywall code runs: "checkout" is a local address that marks the purchase paid and sends
+you to the report. No Stripe account, no money, no network. That stand-in exists only in
+`dev_server.py`.
 
 ## Check a fee from the command line
 
@@ -117,10 +120,37 @@ values are withheld by the server (`sample_view` in `report.py`), so what sits u
 placeholder text. `/api/sample-report` ignores its query string, so the sample cannot be steered to
 someone's own inputs.
 
-It is sold through Stripe Checkout and the paywall is enforced on the server:
+The offer on the page is "Send your landlord the full report", for $25. After checkout the report
+shows a "Send this report to your landlord" card: it opens a draft in the tenant's own email app,
+addressed to the landlord, with the tenant's letter (or a short one built from the report) and a
+link to the report. That link ends in `&shared=1`, which leaves the send card off the copy the
+landlord opens. Kilowatch sends no email itself, and the landlord's address never leaves the
+tenant's browser. Anyone with a report's link can open it.
 
-1. "Get the report" posts the inputs to `/api/checkout`, which creates a Checkout Session and sends
-   the buyer to Stripe's hosted payment page. Card details never touch this site.
+### The demo checkout (what runs now)
+
+With no `STRIPE_SECRET_KEY` set, the report is sold through a demo checkout, so the whole flow can
+be shown without a Stripe account:
+
+1. "Send the full report" posts the inputs to `/api/checkout`, which answers with
+   `/pay.html?session_id=demo_...`.
+2. `public/pay.html` looks like a payment page and says it is a demo. Its card boxes are prefilled
+   with a test card and cannot be edited, so no real card can be typed in. It takes no payment and
+   sends nothing anywhere. "Pay $25.00" goes to `/report.html?session_id=demo_...`.
+3. `/api/report` builds the full report from the inputs encoded in that id. The report is marked
+   "Demo purchase".
+
+**This is a stand-in for a paywall, not a paywall.** The demo session id is only the inputs,
+encoded, so someone who works out how the link is made can open a report without the checkout page.
+Set `REPORT_DEMO=0` to switch the demo off (the offer then shows "Not on sale yet."). Setting a
+Stripe key also switches it off, and demo links stop working.
+
+### Stripe Checkout (real payments)
+
+With a Stripe key set, the paywall is enforced on the server:
+
+1. "Send the full report" posts the inputs to `/api/checkout`, which creates a Checkout Session and
+   sends the buyer to Stripe's hosted payment page. Card details never touch this site.
 2. Stripe sends the buyer back to `/report.html?session_id=...`.
 3. `/api/report` asks Stripe whether that session was paid. Only then does it build the report, from
    the inputs stored on the session. An unpaid, unknown or unrelated session gets nothing.
@@ -128,19 +158,20 @@ It is sold through Stripe Checkout and the paywall is enforced on the server:
 The session id in the address is the buyer's link back to their report. Nothing about the purchase
 is stored by Kilowatch.
 
-**Switching it on.** Add these to the `kilowatch` project in Vercel (Settings, Environment Variables),
-then redeploy:
+**Switching real payments on.** Add the key to the `kilowatch` project in Vercel (Settings,
+Environment Variables), then redeploy:
 
 | Variable | Value |
 |---|---|
-| `STRIPE_SECRET_KEY` | Your Stripe secret key. Use the test key (`sk_test_...`) first; no real charges. |
-| `REPORT_PRICE_CENTS` | The price in cents, for example `500` for $5.00. Minimum 50. |
+| `STRIPE_SECRET_KEY` | Your Stripe secret key. Use the test key (`sk_test_...`) first; no real charges. Unset means the demo checkout. |
+| `REPORT_PRICE_CENTS` | Optional. The price in cents. Default `2500` ($25.00). Minimum 50. |
 | `REPORT_CURRENCY` | Optional, default `usd`. |
+| `REPORT_DEMO` | Optional. `0` switches the demo checkout off. |
 | `SITE_URL` | Optional. The site's public address, if it should not be taken from the request. |
 
-Until both of the first two are set, the page shows the offer with the sample link and "Not on sale
-yet." in place of the buy button, and the purchase endpoints answer 503.
-In test mode the page says "Test mode. No real charge." and Stripe's test cards work.
+A key that is set but malformed, or a price or currency that is not valid, takes the report off
+sale ("Not on sale yet.", and the purchase endpoints answer 503) rather than falling back to the
+demo. In Stripe's test mode the page says "Test mode. No real charge." and Stripe's test cards work.
 
 ## The monthly bill check
 
@@ -188,14 +219,14 @@ Gaps under 10% are reported as "about the same", since real homes vary widely.
 ## Project layout
 
 ```
-public/                        the static site: index.html, report.html, icons, web manifest
+public/                        the static site: index.html, report.html, pay.html (demo checkout), icons, web manifest
 api/                           Vercel Python functions: fee_check, sample_report, report_config, checkout, report
 dev_server.py                  local server: the site plus the API
 nyc_bill_check/
   engine.py                    monthly bill comparison and the shared usage model
   fee.py                       flat-fee check, for the whole year or one month
   report.py                    the paid report's content
-  payments.py                  Stripe Checkout (standard library only)
+  payments.py                  Stripe Checkout and the demo checkout (standard library only)
   web.py                       request data in, JSON out (used by the API and the dev server)
   vercel_http.py               HTTP helpers shared by the functions in api/
   cli.py, __main__.py          command line

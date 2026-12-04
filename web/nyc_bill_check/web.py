@@ -167,16 +167,18 @@ NOT_ON = (503, {"ok": False, "error": "Report purchases are not switched on."})
 
 
 def report_config_response(env: Mapping[str, str] | None = None) -> tuple[int, dict]:
-    """Whether the paid report is on sale, and for how much. The page hides the offer when it is not."""
+    """Whether the paid report is on sale, for how much, and whether checkout is the demo one.
+    The page hides the buy button when it is not on sale."""
     config = PaymentConfig.from_env(env)
     if config is None:
         return 200, {"enabled": False}
-    return 200, {"enabled": True, "price": config.price_text, "testMode": config.test_mode}
+    return 200, {"enabled": True, "price": config.price_text, "testMode": config.test_mode, "demo": config.demo}
 
 
 def checkout_response(params: Mapping[str, str], origin: str, env: Mapping[str, str] | None = None,
                       http=None, data: Baselines | None = None) -> tuple[int, dict]:
-    """Start a purchase of the report for these inputs. Returns Stripe's payment page URL."""
+    """Start a purchase of the report for these inputs. Returns the payment page URL: Stripe's, or
+    the demo checkout page when no Stripe key is set."""
     config = PaymentConfig.from_env(env)
     if config is None:
         return NOT_ON
@@ -188,12 +190,13 @@ def checkout_response(params: Mapping[str, str], origin: str, env: Mapping[str, 
         return 400, {"ok": False, "error": str(error)}
     except PaymentError:
         return 502, {"ok": False, "error": "Could not start checkout. Please try again in a moment."}
-    return 200, {"ok": True, "url": url}
+    return 200, {"ok": True, "url": url, "demo": config.demo}
 
 
 def report_response(params: Mapping[str, str], env: Mapping[str, str] | None = None, http=None,
                     data: Baselines | None = None) -> tuple[int, dict]:
-    """The report for a paid checkout session. 402 when the session has not been paid for."""
+    """The report for a paid checkout session. 402 when the session has not been paid for.
+    In demo mode the session is a demo one and nothing was paid; the response says so."""
     config = PaymentConfig.from_env(env)
     if config is None:
         return NOT_ON
@@ -207,4 +210,4 @@ def report_response(params: Mapping[str, str], env: Mapping[str, str] | None = N
         return 400, {"ok": False, "error": str(error)}
     except PaymentError:
         return 502, {"ok": False, "error": "Could not confirm the purchase. Please try again in a moment."}
-    return 200, {"ok": True, "paid": True, "testMode": config.test_mode, "report": report}
+    return 200, {"ok": True, "paid": True, "testMode": config.test_mode, "demo": config.demo, "report": report}
