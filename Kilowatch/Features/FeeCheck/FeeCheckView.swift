@@ -81,6 +81,11 @@ struct FeeCheckView: View {
                     .padding(.bottom, 32)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                // With the navigation bar hidden, cover the status bar area so scrolled
+                // content doesn't run under the clock.
+                .overlay(alignment: .top) {
+                    KW.bg.ignoresSafeArea(edges: .top).frame(height: 0)
+                }
             }
             .background(KW.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
