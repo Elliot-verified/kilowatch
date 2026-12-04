@@ -77,3 +77,25 @@ export interface FriendComparison {
   sharesExactUsage: boolean;
   kWh: number | null;
 }
+
+/** Someone who asked to be contacted about one fee check (the Fee Check page's optional follow-up). */
+export interface FollowUp {
+  id: string;            // derived from the email, so a repeat submission updates rather than duplicates
+  email: string;
+  consent: true;
+  consentText: string;   // the words they agreed to
+  createdAt: string;
+  updatedAt: string;
+  context: FollowUpContext;
+}
+
+/** What they were looking at when they asked. No name or address. */
+export interface FollowUpContext {
+  query?: string;        // the fee-check inputs, as the page's query string
+  fee?: number;
+  verdict?: string;
+  typical?: number;
+  lo?: number;
+  hi?: number;
+  yearTypical?: number;
+}

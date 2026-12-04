@@ -20,12 +20,15 @@ The comparison service for the Kilowatch iOS app. Vercel Functions (Node) with a
 | POST | `/api/invites/accept` | bearer | `{ code }` → mutual friendship. |
 | GET | `/api/cron/aggregate` | `CRON_SECRET` | Recompute cohorts. Scheduled in `vercel.json`. |
 | GET | `/api/health` | none | Liveness plus cohort freshness. |
+| POST | `/api/followups` | none | Fee Check's optional follow-up: `{ email, consent: true, context? }`. Write-only. |
 
 Auth header: `Authorization: Bearer <userId>.<token>`. Tokens are stored hashed.
 
 ## Storage
 
-Private Blob store, one JSON document each: `users/<id>.json`, `invites/<code>.json`, `cohorts/latest.json`. See `lib/store.ts`; it is the only module that knows about Blob, so swapping in Postgres is contained.
+Private Blob store, one JSON document each: `users/<id>.json`, `invites/<code>.json`, `cohorts/latest.json`, `followups/<id>.json`.
+
+Follow-ups can only be written through the API. To read them, open the store in the Vercel dashboard (Storage, `kilowatch-data`, the `followups/` folder). Each file holds one email, the consent wording agreed to, timestamps, and the fee check the person was looking at. See `lib/store.ts`; it is the only module that knows about Blob, so swapping in Postgres is contained.
 
 ## Environment
 

@@ -16,7 +16,7 @@ export function route(methods: Record<string, Handler>): (req: VercelRequest, re
       await handler(req, res);
     } catch (error: any) {
       if (error instanceof ValidationError) {
-        res.status(400).json({ error: error.message });
+        res.status(400).json({ ok: false, error: error.message });
         return;
       }
       console.error(error);

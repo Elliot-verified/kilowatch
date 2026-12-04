@@ -1,11 +1,12 @@
 /**
  * Persistence. Production uses a private Vercel Blob store, one JSON document
- * per record: users/<id>.json, invites/<code>.json, cohorts/latest.json.
+ * per record: users/<id>.json, invites/<code>.json, cohorts/latest.json,
+ * followups/<id>.json.
  * Concurrency is per-user, so last-write-wins on a single user's document is
  * acceptable. Set KILOWATCH_STORE=memory for local development and tests.
  * This is the only module that knows about Blob; swap it for Postgres here.
  */
-import type { User, Invite, CohortSummary } from "./types.js";
+import type { User, Invite, CohortSummary, FollowUp } from "./types.js";
 
 export interface Store {
   users: {
@@ -22,6 +23,10 @@ export interface Store {
   cohorts: {
     get(): Promise<CohortSummary | null>;
     save(summary: CohortSummary): Promise<void>;
+  };
+  followups: {
+    get(id: string): Promise<FollowUp | null>;
+    save(record: FollowUp): Promise<void>;
   };
 }
 
@@ -81,6 +86,10 @@ async function blobStore(): Promise<Store> {
       get: () => readJSON<CohortSummary>("cohorts/latest.json"),
       save: (summary) => writeJSON("cohorts/latest.json", summary),
     },
+    followups: {
+      get: (id) => readJSON<FollowUp>(`followups/${id}.json`),
+      save: (record) => writeJSON(`followups/${record.id}.json`, record),
+    },
   };
 }
 
@@ -90,6 +99,7 @@ function memoryStore(): Store {
   const users = new Map<string, User>();
   const invites = new Map<string, Invite>();
   let summary: CohortSummary | null = null;
+  const followups = new Map<string, FollowUp>();
   const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
   return {
     users: {
@@ -106,6 +116,10 @@ function memoryStore(): Store {
     cohorts: {
       async get() { return summary ? clone(summary) : null; },
       async save(s) { summary = clone(s); },
+    },
+    followups: {
+      async get(id) { const f = followups.get(id); return f ? clone(f) : null; },
+      async save(record) { followups.set(record.id, clone(record)); },
     },
   };
 }
@@ -132,4 +146,8 @@ export const invites: Store["invites"] = {
 export const cohorts: Store["cohorts"] = {
   get: async () => (await store()).cohorts.get(),
   save: async (summary) => (await store()).cohorts.save(summary),
+};
+export const followups: Store["followups"] = {
+  get: async (id) => (await store()).followups.get(id),
+  save: async (record) => (await store()).followups.save(record),
 };

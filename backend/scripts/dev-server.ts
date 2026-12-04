@@ -17,6 +17,7 @@ const routes: Record<string, () => Promise<{ default: Handler }>> = {
   "/api/invites": () => import("../api/invites/index.js"),
   "/api/invites/accept": () => import("../api/invites/accept.js"),
   "/api/cron/aggregate": () => import("../api/cron/aggregate.js"),
+  "/api/followups": () => import("../api/followups.js"),
 };
 
 export function createServer(): http.Server {

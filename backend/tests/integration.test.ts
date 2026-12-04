@@ -111,3 +111,42 @@ test("validation and auth errors are clean 4xx responses", async () => {
   assert.equal((await api("PATCH", "/api/me", token)).status, 405);
   assert.equal((await api("GET", "/api/health")).status, 200);
 });
+
+test("follow-ups: consent required, email validated, repeat submissions update one record", async () => {
+  const { followups } = await import("../lib/store.js");
+  const { createHash } = await import("node:crypto");
+  const id = createHash("sha256").update("tenant@example.com").digest("hex").slice(0, 32);
+
+  assert.equal((await api("POST", "/api/followups", undefined, { email: "tenant@example.com" })).status, 400);
+  assert.equal((await api("POST", "/api/followups", undefined, { email: "tenant@example.com", consent: "yes" })).status, 400);
+  const bad = await api("POST", "/api/followups", undefined, { email: "not-an-email", consent: true });
+  assert.equal(bad.status, 400);
+  assert.equal(bad.body.ok, false);
+  assert.match(bad.body.error, /valid email/);
+  assert.equal(await followups.get(id), null, "nothing is stored for rejected requests");
+
+  const first = await api("POST", "/api/followups", undefined, {
+    email: "  Tenant@Example.com ", consent: true,
+    context: { query: "fee=155&bedrooms=1", fee: 155, verdict: "well_above", typical: 112.89, lo: 81, hi: 132.27,
+               name: "should be dropped", address: "also dropped", yearTypical: 112.89 },
+  });
+  assert.equal(first.status, 200);
+  assert.deepEqual(first.body, { ok: true });
+  const saved = await followups.get(id);
+  assert.ok(saved);
+  assert.equal(saved!.email, "tenant@example.com");
+  assert.equal(saved!.consent, true);
+  assert.equal(saved!.consentText, "Yes, email me about this fee check.");
+  assert.deepEqual(Object.keys(saved!.context).sort(), ["fee", "hi", "lo", "query", "typical", "verdict", "yearTypical"]);
+
+  await new Promise((r) => setTimeout(r, 5));
+  const again = await api("POST", "/api/followups", undefined, { email: "tenant@example.com", consent: true, context: { fee: 140, verdict: "nonsense" } });
+  assert.equal(again.status, 200);
+  const updated = await followups.get(id);
+  assert.equal(updated!.createdAt, saved!.createdAt);
+  assert.notEqual(updated!.updatedAt, saved!.updatedAt);
+  assert.deepEqual(updated!.context, { fee: 140 });
+
+  assert.equal((await api("POST", "/api/followups", undefined, { email: "a@b.co", consent: true, context: { query: "x".repeat(5000) } })).status, 400);
+  assert.equal((await api("GET", "/api/followups")).status, 405, "there is no public way to read follow-ups");
+});
