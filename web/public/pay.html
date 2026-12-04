@@ -50,6 +50,7 @@ input:focus-visible,.btn:focus-visible,a:focus-visible{outline:2px solid var(--a
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .btn{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;font-size:16px;border:0;border-radius:12px;padding:13px 16px;cursor:pointer;background:var(--accent);color:#fff;margin-top:6px;text-decoration:none}
 .btn[disabled]{opacity:.65;cursor:progress}
+#go{white-space:nowrap}
 .backslot{display:inline-block;margin-top:14px;vertical-align:top}
 .back{display:inline-block;font-size:13.5px;font-weight:600;color:var(--ink2);white-space:nowrap}
 /* Once it starts dodging, the cancel link leaves the card and moves around the window. */
@@ -129,6 +130,7 @@ $("form").addEventListener("submit", function(ev){
   ev.preventDefault();
   var go = $("go"); if(go.disabled) return;
   go.disabled = true; go.textContent = "Processing the demo payment";
+  go.style.fontSize = go.style.lineHeight = go.style.padding = "";      // back to its normal size, so the longer words fit
   // Nothing is charged. The pause only stands in for the wait of a real payment.
   setTimeout(function(){ window.location.href = "/report.html?session_id=" + encodeURIComponent(session); }, 900);
 });
@@ -138,10 +140,20 @@ $("form").addEventListener("submit", function(ev){
 // caught. (Set DODGES to a number and it stays put and works after that many escapes.) The ways out
 // are the Kilowatch logo, the browser's Back button and the keyboard (Tab, then Enter), which it
 // never dodges. It stays still for people who have asked their device for reduced motion.
-var DODGES = Infinity;
+// Every escape also makes the Pay button bigger, up to GROW_MAX of the window's height, so there is
+// always room left for the link to land somewhere that is not the button.
+var DODGES = Infinity, GROW = 1.15, GROW_MAX = 0.5;
 (function(){
-  var back = $("back"), slot = $("backslot"), left = DODGES, last = 0, swallow = false, PAD = 12;
+  var back = $("back"), slot = $("backslot"), go = $("go"), left = DODGES, last = 0, swallow = false, PAD = 12, size = 1;
   if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // The Pay button at its current size: bigger words until they would no longer fit on one line,
+  // then taller. Applied at once, so the button's final place is known before the link lands.
+  function fit(){
+    if(size === 1 || go.disabled) return;
+    var font = Math.max(16, Math.min(16 * size, (go.clientWidth - 32) / (go.textContent.length * 0.6)));
+    var pad = Math.max(13, Math.min(13 * size, (window.innerHeight * GROW_MAX - font * 1.2) / 2));
+    go.style.fontSize = font + "px"; go.style.lineHeight = "1.2"; go.style.padding = pad + "px 16px";
+  }
   function place(x, y){
     var r = back.getBoundingClientRect();
     back.style.left = Math.max(PAD, Math.min(x, window.innerWidth - r.width - PAD)) + "px";
@@ -158,6 +170,7 @@ var DODGES = Infinity;
       back.classList.add("loose");
       r = back.getBoundingClientRect();                                            // also makes the first move animate
     }
+    size *= GROW; fit();
     // Land well away from the pointer, and never on the Pay button: a click meant for this link
     // must not turn into a payment.
     var far = Math.min(240, Math.min(window.innerWidth, window.innerHeight) / 2.5), pay = $("go").getBoundingClientRect(), x, y, tries = 0;
@@ -168,6 +181,7 @@ var DODGES = Infinity;
     } while(++tries < 60 && (onPay() || Math.hypot(x + r.width/2 - px, y + r.height/2 - py) < far));
     if(onPay()) y = pay.top - r.height - 14;        // out of tries: sit just above the button instead
     place(x, y);
+    if(go.animate && !go.disabled) go.animate([{transform:"scale(1.06)"}, {transform:"scale(1)"}], {duration:280, easing:"ease-out"});
   }
   document.addEventListener("pointermove", function(ev){
     if(ev.pointerType === "touch" || left <= 0 || $("pay").hidden) return;
@@ -177,7 +191,7 @@ var DODGES = Infinity;
   // A tap, or a click quick enough to land: it gets away while it still has escapes left.
   back.addEventListener("pointerdown", function(ev){ swallow = left > 0; if(swallow) dodge(ev.clientX, ev.clientY, true); });
   back.addEventListener("click", function(ev){ if(swallow && ev.detail !== 0) ev.preventDefault(); swallow = false; });
-  window.addEventListener("resize", function(){ if(back.classList.contains("loose")) place(parseFloat(back.style.left), parseFloat(back.style.top)); });
+  window.addEventListener("resize", function(){ fit(); if(back.classList.contains("loose")) place(parseFloat(back.style.left), parseFloat(back.style.top)); });
 })();
 })();
 </script>

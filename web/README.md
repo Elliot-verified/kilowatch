@@ -141,7 +141,8 @@ be shown without a Stripe account:
    pointer comes near or a finger taps it, without end, so a mouse or a finger never catches it
    (`DODGES` in `pay.html`; set a number to make it give up after that many escapes). The ways out
    are the Kilowatch logo, the browser's Back button and the keyboard, which it never dodges. It
-   keeps still under "reduce motion".
+   keeps still under "reduce motion". Each escape also makes the Pay button bigger, up to half the
+   window's height (`GROW`, `GROW_MAX`), and the link never lands on the button.
 3. `/api/report` builds the full report from the inputs encoded in that id. The report is marked
    "Demo purchase".
 
