@@ -30,7 +30,8 @@ def cases():
                                                ("gas", "electric", True, 410.0), ("electric", "electric", False, 35.5)):
             out.append(dict(fee=fee, covers=dict(electricity=el, cookingGas=cg, heat=ht, hotWater=hw),
                             heatFuel=heat_fuel, waterFuel=water_fuel, borough=borough, type=kind, br=br,
-                            sqft=sqft if sqft else SQFT_BY_BEDROOMS[br], sqftGiven=bool(sqft), people=people, ac=ac))
+                            sqft=sqft if sqft else SQFT_BY_BEDROOMS[br], sqftGiven=bool(sqft), people=people, ac=ac,
+                            month=len(out) % 13))          # 0 is the whole year, then every month in turn
     return out
 
 
@@ -53,10 +54,12 @@ def test_page_model_matches_python_engine():
         c = i["covers"]
         fee = Fee(i["fee"], electricity=c["electricity"], cooking_gas=c["cookingGas"], heat=c["heat"],
                   hot_water=c["hotWater"], heat_fuel=i["heatFuel"], water_fuel=i["waterFuel"],
-                  air_conditioning=i["ac"], bedrooms=i["br"])
+                  air_conditioning=i["ac"], bedrooms=i["br"], month=i["month"] or None)
         home = Home(i["type"], i["borough"], sqft=i["sqft"] if i["sqftGiven"] else None, people=i["people"])
         py = check_fee(fee, home, data).to_dict()
-        for key in ("kwh", "therms", "eFixed", "gFixed", "eCost", "gCost", "typical", "lo", "hi", "pct", "diff", "annualGap"):
+        assert py["month"] == js["month"] == i["month"], i
+        for key in ("kwh", "therms", "eFixed", "gFixed", "eCost", "gCost", "typical", "lo", "hi", "yearTypical",
+                    "pct", "diff", "annualGap"):
             assert py[key] == pytest.approx(js[key], rel=1e-9, abs=1e-9), (key, i)
         assert py["verdict"] == js["verdict"] and py["hasRange"] == js["hasRange"], i
         assert list(py["eParts"]) == list(js["eParts"]) and list(py["gParts"]) == list(js["gParts"]), i
@@ -77,6 +80,10 @@ def test_page_constants_match_the_database():
         assert found, key
         assert found.group(1) == u.name
         assert float(found.group(2)) == u.fixed_charge and float(found.group(3)) == u.price_per_unit, key
+    for season in ("heat", "cool", "water"):          # the page's monthly shares are the engine's, digit for digit
+        found = re.search(season + r": \[([^\]]+)\]", src)
+        assert found, season
+        assert [float(x) for x in found.group(1).split(",")] == data.shares[season], season
     assert f"var RQ = [{data.constants['fee_spread_p25']}, {data.constants['fee_spread_p75']}]" in src
     assert "var SQFT_BY_BR = {0:500, 1:700, 2:900, 3:1100}" in src
     assert data.bedroom_sqft == {0: 500, 1: 700, 2: 900, 3: 1100}

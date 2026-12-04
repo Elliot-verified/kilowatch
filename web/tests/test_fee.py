@@ -86,6 +86,7 @@ def test_breakdown_adds_up_and_wording_matches_the_page(data):
     assert r.peer_description == ("A 1-bedroom apartment in a building with 5+ units in Manhattan "
                                   "(about 700 sq ft, typical for a 1-bedroom) with 2 people, using air conditioning.")
     assert "$42 a month above" in r.summary() and "$81 to $132" in r.summary()
+    assert "about $505 more a year" in r.summary()
     page = r.to_dict()
     assert page["verdict"] == "well_above" and page["hasRange"] and page["ue"]["rate"] == 0.3306
     assert page["annualGap"] == pytest.approx(page["diff"] * 12)
@@ -106,3 +107,47 @@ def test_breakdown_adds_up_and_wording_matches_the_page(data):
 def test_bad_input_raises_clear_errors(data, fee, home, message):
     with pytest.raises(ValueError, match=message):
         check_fee(fee, home, data)
+
+
+# ---- the month as a determinant ----
+def test_whole_year_is_the_default_and_matches_the_average_of_the_months(data):
+    home = Home("apt24", "brooklyn", people=3)
+    fee = dict(amount=320, electricity=True, cooking_gas=True, heat=True, hot_water=True, bedrooms=2)
+    year = check_fee(Fee(**fee), home, data)
+    months = [check_fee(Fee(**fee, month=m), home, data) for m in range(1, 13)]
+    assert year.month is None and year.yearly_typical == pytest.approx(year.typical)
+    assert sum(m.typical for m in months) / 12 == pytest.approx(year.typical, rel=1e-9)
+    assert sum(m.kwh for m in months) / 12 == pytest.approx(year.kwh, rel=1e-9)
+    assert sum(m.therms for m in months) / 12 == pytest.approx(year.therms, rel=1e-9)
+    # The yearly figures do not depend on the month chosen.
+    assert all(m.yearly_typical == pytest.approx(year.typical) for m in months)
+    assert all(m.annual_gap == pytest.approx(year.annual_gap) for m in months)
+
+
+def test_month_changes_the_verdict_for_the_same_fee(data):
+    home = Home("apt5", "manhattan", people=2)
+    july = check_fee(Fee(155, bedrooms=1, month=7), home, data)
+    january = check_fee(Fee(155, bedrooms=1, month=1), home, data)
+    assert july.typical == pytest.approx(178.91, abs=0.01) and july.verdict == "below"
+    assert january.typical == pytest.approx(88.98, abs=0.01) and january.verdict == "well_above"
+    assert july.month_name == "July" and july.to_dict()["month"] == 7
+    assert "Air conditioning (July)" in [row.label for row in july.lines]
+    assert july.total_label == "Typical cost in July, same services"
+    assert "In July, the fee is $24 below" in july.summary()
+    assert "about $505 more a year" in july.summary()          # the whole-year picture is always stated
+
+
+def test_month_matches_the_bill_engine(data):
+    """A month's fee-check usage is the bill engine's usage for that month and the same services."""
+    home = Home("sfa", "bronx", sqft=1500, people=4)
+    fee = Fee(400, heat=True, hot_water=True, heat_fuel="electric", water_fuel="electric", air_conditioning=False, month=1)
+    r = check_fee(fee, home, data)
+    usage, _ = data.monthly_use("sfa", "electric", 1, space_heat=True, water_heat=True, air_conditioning=False,
+                                sqft=1500, people=4)
+    assert r.kwh == pytest.approx(usage, rel=1e-12)
+
+
+@pytest.mark.parametrize("month", [0, 13, -1, 2.5])
+def test_bad_month_is_rejected(data, month):
+    with pytest.raises(ValueError, match="Month"):
+        check_fee(Fee(100, month=month), Home("apt5", "manhattan"), data)

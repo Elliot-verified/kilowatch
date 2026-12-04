@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/fee_check.py": {
+    "api/*.py": {
       "includeFiles": "nyc_bill_check/**"
     }
   },
@@ -9,6 +9,14 @@
     {
       "source": "/api/fee-check",
       "destination": "/api/fee_check"
+    },
+    {
+      "source": "/api/report-config",
+      "destination": "/api/report_config"
+    },
+    {
+      "source": "/api/follow-up",
+      "destination": "https://kilowatch-api.vercel.app/api/followups"
     }
   ],
   "headers": [

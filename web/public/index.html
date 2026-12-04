@@ -59,7 +59,7 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13.5px;font-weight:
 .money{position:relative;display:flex;align-items:center}
 .money span{position:absolute;left:14px;font-size:22px;font-weight:600;color:var(--muted)}
 .money em{position:absolute;right:14px;font-style:normal;font-size:13px;color:var(--muted)}
-input[type=number],input[type=text],select,textarea{font:inherit;font-weight:400;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-width:0}
+input[type=number],input[type=text],input[type=email],select,textarea{font:inherit;font-weight:400;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-width:0}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,.seg label:focus-within,.chk:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 #fee{font-size:26px;font-weight:700;padding:12px 70px 12px 34px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .chks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -123,9 +123,16 @@ table.bd td:nth-child(2),table.bd td:nth-child(3){text-align:right;color:var(--i
 table.bd tr.tot td{border-bottom:0;font-weight:800;color:var(--ink)}
 .bd-wrap{overflow-x:auto}
 .cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.res.empty .nums,.res.empty .scale,.res.empty .peer,.res.empty .bd-wrap,.res.empty .cta{display:none}
+.res.empty .nums,.res.empty .scale,.res.empty .peer,.res.empty .bd-wrap,.res.empty .cta,.res.empty .offer,.res.empty .yr{display:none}
 .res.empty .headline{color:var(--muted)}
 .note{font-size:12.5px;color:var(--muted);margin:0}
+.yr{margin-top:8px}.yr:empty{display:none}
+.offer{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border:1px dashed var(--line);border-radius:14px;padding:12px 14px}
+.offer div{flex:1 1 220px;min-width:0;font-size:13px;color:var(--muted)}
+.offer strong{display:block;color:var(--ink);font-size:14.5px}
+.follow{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:14px;margin:4px 0 0}
+.consent{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--ink2);cursor:pointer}
+.consent input{width:16px;height:16px;margin:2px 0 0;accent-color:var(--accent);flex:none}
 .eng{font-weight:600}.eng:empty{display:none}.eng[data-state="live"]{color:var(--good)}.res.empty .eng{display:none}
 
 /* letter */
@@ -172,6 +179,9 @@ textarea#lt{min-height:420px;font-size:14.5px;line-height:1.6;resize:vertical;pa
         <legend><b>1</b>Your fee</legend>
         <label class="f" for="fee">Flat energy fee you pay each month
           <span class="money"><span>$</span><input id="fee" type="number" inputmode="decimal" min="1" max="2000" step="1" value="155"><em>/ month</em></span>
+        </label>
+        <label class="f" for="mo">Compare with
+          <select id="mo"><option value="0" selected>The whole year (average month)</option><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select>
         </label>
         <span class="ex" id="exnote">Example inputs. Change them to match your home.</span>
       </fieldset>
@@ -231,10 +241,11 @@ textarea#lt{min-height:420px;font-size:14.5px;line-height:1.6;resize:vertical;pa
       <div>
         <h2 class="headline" id="hl"></h2>
         <p class="annual" id="an"></p>
+        <p class="note yr" id="yr"></p>
       </div>
       <div class="nums">
         <div class="num you"><small>Your fee</small><strong id="n_fee"></strong><span>per month</span></div>
-        <div class="num"><small>Typical home</small><strong id="n_typ"></strong><span>per month</span></div>
+        <div class="num"><small>Typical home</small><strong id="n_typ"></strong><span id="n_typ_l">per month</span></div>
         <div class="num"><small>Most homes</small><strong id="n_rng"></strong><span id="n_rng_l">middle half</span></div>
       </div>
       <div class="scale" id="scale" aria-hidden="true">
@@ -247,6 +258,11 @@ textarea#lt{min-height:420px;font-size:14.5px;line-height:1.6;resize:vertical;pa
         <button class="btn" type="button" id="draft"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 3.5h11v9h-11z" stroke="currentColor" stroke-width="1.5"/><path d="m3 4 5 4 5-4" stroke="currentColor" stroke-width="1.5"/></svg>Draft a letter to my landlord</button>
         <span class="note" id="ctanote"></span>
       </div>
+      <div class="offer" id="offer" hidden>
+        <div><strong>The full report</strong>Month-by-month costs, the rates and method, and every source, in one document you can print and attach to your letter.</div>
+        <button class="btn ghost" type="button" id="buy">Get the report · <span id="price"></span></button>
+        <span class="note" id="buynote" role="status"></span>
+      </div>
       <p class="note">A gap is a reason to ask, not proof of an overcharge. Usage varies from home to home, so we show a range and ask your landlord to explain the fee.</p>
       <p class="note eng" id="eng" role="status"></p>
     </section>
@@ -258,7 +274,9 @@ textarea#lt{min-height:420px;font-size:14.5px;line-height:1.6;resize:vertical;pa
       <label class="f" for="nm">Your name<input id="nm" type="text" autocomplete="name" placeholder="Your name"></label>
       <label class="f" for="ad">Apartment and address<input id="ad" type="text" autocomplete="street-address" placeholder="Apt 4B, 210 W 107th St"></label>
       <label class="f" for="ll">Landlord or manager<input id="ll" type="text" placeholder="Building management"></label>
-      <div class="cta"><button class="btn primary" type="button" id="copy">Copy letter</button><span class="copied" id="cpd" hidden>Copied</span></div>
+      <label class="f" for="le">Landlord's email (optional)<input id="le" type="email" autocomplete="off" placeholder="manager@example.com"></label>
+      <div class="cta"><button class="btn primary" type="button" id="copy">Copy letter</button><a class="btn ghost" id="mail" href="mailto:">Open in my email app</a><span class="copied" id="cpd" hidden>Copied</span></div>
+      <p class="note">Opens a draft in your own email app. Nothing is sent until you press send.</p>
       <div>
         <p class="note" style="font-weight:700;color:var(--ink2);margin-top:4px">What happens next</p>
         <ul class="next">
@@ -267,6 +285,13 @@ textarea#lt{min-height:420px;font-size:14.5px;line-height:1.6;resize:vertical;pa
           <li><b>3</b><span>You pay only if your fee drops: 35% of the first year's savings. <em>Pilot · by hand</em></span></li>
         </ul>
       </div>
+      <form class="follow" id="fu" novalidate>
+        <p class="note" style="font-weight:700;color:var(--ink2)">Want us to follow up?</p>
+        <p class="note">Leave your email and we'll check in after your next two fee notices. Optional. We use it only for this fee check.</p>
+        <label class="f" for="fe">Your email<input id="fe" type="email" autocomplete="email" placeholder="you@example.com"></label>
+        <label class="consent"><input type="checkbox" id="fc"><span>Yes, email me about this fee check.</span></label>
+        <div class="cta"><button class="btn ghost" type="submit" id="fs">Keep me posted</button><span class="note" id="fn" role="status"></span></div>
+      </form>
     </div>
     <label class="f" for="lt" style="min-width:0">Letter
       <textarea id="lt" spellcheck="true"></textarea>
@@ -299,6 +324,17 @@ var GAS_CO = {manhattan:"coned", bronx:"coned", brooklyn:"ngrid", queens:"ngrid"
 var BORO = {manhattan:"Manhattan", bronx:"the Bronx", brooklyn:"Brooklyn", queens:"Queens", staten:"Staten Island"};
 var RQ = [0.656, 1.209]; // spread of real NY apartments around the model (EIA RECS 2020 backtest, p25/p75)
 var SQFT_BY_BR = {0:500, 1:700, 2:900, 3:1100}; // NY apartment renters, weighted medians (RECS 2020)
+// Share of each end use's year that falls in each month: heating by Central Park heating degree days,
+// cooling by cooling degree days, water heating with a mild winter bump (climate_monthly in the database).
+var SHARES = {
+  heat: [0.21301944548437535, 0.18188024400449251, 0.15030060120240482, 0.0770111651875179, 0.027637692968354294, 0.002995000990992975, 2.2022066110242467e-05, 0.00015415446277169725, 0.006364377105860072, 0.052390495276266824, 0.11180602964170099, 0.1764187716091524],
+  cool: [0.0006829225267122017, 0.0006068073659918498, 0.002205699437031516, 0.010396726333905443, 0.055475858799275336, 0.18233168331848504, 0.31148007232577607, 0.2787747024851374, 0.1294700547532568, 0.023051037404029785, 0.0042034986629408185, 0.0013209365874576927],
+  water: [0.09437333333333334, 0.09328833333333333, 0.08979833333333334, 0.08437833333333335, 0.07961333333333334, 0.07517833333333335, 0.07245333333333334, 0.07314833333333334, 0.07660333333333334, 0.08224333333333333, 0.08720833333333335, 0.09171333333333334]
+};
+var SEASON = {heat:"heat", cool:"cool", water:"water", fridge:"flat", other:"flat"};
+var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+// month is 1-12, or 0 for the yearly average month. Rates are yearly averages: the month changes usage only.
+function share(k, month){ return (month && SEASON[k] !== "flat") ? SHARES[SEASON[k]][month-1] : 1/12; }
 
 function ratio(x, typical){ if(!x) return 1; return Math.min(4, Math.max(0.25, x/typical)); }
 function annualUse(type, kind, o){
@@ -326,15 +362,17 @@ function feeCheck(i){
   if(i.covers.cookingGas) gk.push("other");
   var ue = UTIL.coned_elec, ug = UTIL[(i.gasCo || GAS_CO[i.borough]) + "_gas"];
   var eParts = {}, gParts = {}, kwh = 0, th = 0;
-  ek.forEach(function(k){ if(e[k]!=null){ eParts[k] = e[k]/12; kwh += e[k]/12; } });
-  gk.forEach(function(k){ if(g[k]!=null){ gParts[k] = g[k]/12; th += g[k]/12; } });
+  var mo = i.month || 0, kwhYr = 0, thYr = 0;
+  ek.forEach(function(k){ if(e[k]!=null){ eParts[k] = e[k]*share(k, mo); kwh += eParts[k]; kwhYr += e[k]/12; } });
+  gk.forEach(function(k){ if(g[k]!=null){ gParts[k] = g[k]*share(k, mo); th += gParts[k]; thYr += g[k]/12; } });
   var eFixed = ek.length ? ue.fixed : 0, gFixed = gk.length ? ug.fixed : 0;
   var eCost = eFixed + ue.rate*kwh, gCost = gFixed + ug.rate*th, typical = eCost + gCost;
   var lo = eFixed + ue.rate*kwh*RQ[0] + gCost, hi = eFixed + ue.rate*kwh*RQ[1] + gCost;
+  var yearTypical = eFixed + ue.rate*kwhYr + gFixed + ug.rate*thYr;
   var pct = typical > 0 ? i.fee/typical - 1 : 0, verdict;
   if(pct < -0.10) verdict = "below"; else if(pct <= 0.10) verdict = "typical"; else if(i.fee <= hi) verdict = "above"; else verdict = "well_above";
   return {kwh:kwh, therms:th, eParts:eParts, gParts:gParts, eFixed:eFixed, gFixed:gFixed, ue:ue, ug:ug, eCost:eCost, gCost:gCost,
-    typical:typical, lo:lo, hi:hi, pct:pct, diff:i.fee-typical, annualGap:(i.fee-typical)*12, verdict:verdict, hasRange: kwh>0};
+    typical:typical, lo:lo, hi:hi, yearTypical:yearTypical, month:mo, pct:pct, diff:i.fee-typical, annualGap:(i.fee-yearTypical)*12, verdict:verdict, hasRange: kwh>0};
 }
 window.Kilowatch = {feeCheck:feeCheck};
 
@@ -352,6 +390,7 @@ function engineQuery(i){
     heat:i.covers.heat?"1":"0", hot_water:i.covers.hotWater?"1":"0", heat_fuel:i.heatFuel, water_fuel:i.waterFuel,
     borough:i.borough, type:i.type, bedrooms:String(i.br), people:String(i.people), ac:i.ac?"1":"0"});
   if(i.sqftGiven) q.set("sqft", String(i.sqft));
+  if(i.month) q.set("month", String(i.month));
   return q.toString();
 }
 function engineResult(i){ return engineCache[engineQuery(i)] || null; }
@@ -384,6 +423,7 @@ function inputs(){
   var sq = Number($("sqft").value);
   return {
     fee: Number($("fee").value),
+    month: Number($("mo").value) || 0,
     covers: {electricity:$("c_el").checked, cookingGas:$("c_cg").checked, heat:$("c_ht").checked, hotWater:$("c_hw").checked},
     heatFuel: $("ht_fuel").value, waterFuel: $("hw_fuel").value,
     borough: $("boro").value, type: $("type").value, br: br,
@@ -407,8 +447,10 @@ function homeText(i){
   var ppl = i.people===1 ? "1 person" : (i.people>=6 ? "6 or more people" : i.people + " people");
   return "A " + brs + " " + t.label + " in " + BORO[i.borough] + " (" + size + ") with " + ppl + (i.ac ? ", using air conditioning" : ", no air conditioning") + ".";
 }
-var LABEL_E = {fridge:"Refrigerator", other:"Lights, appliances, electronics", cool:"Air conditioning (yearly average)", heat:"Electric heat (yearly average)", water:"Electric water heater"};
-var LABEL_G = {other:"Cooking gas", heat:"Gas heat (yearly average)", water:"Gas water heater"};
+var LABEL_E = {fridge:"Refrigerator", other:"Lights, appliances, electronics", cool:"Air conditioning", heat:"Electric heat", water:"Electric water heater"};
+var LABEL_G = {other:"Cooking gas", heat:"Gas heat", water:"Gas water heater"};
+// Heating and cooling swing with the season, so their label says which period the number is for.
+function useLabel(map, k, mn){ return (k==="cool" || k==="heat") ? map[k] + " (" + (mn || "yearly average") + ")" : map[k]; }
 function render(){
   var i = inputs(), ok = i.fee > 0 && i.fee <= 2000, anyCover = i.covers.electricity || i.covers.cookingGas || i.covers.heat || i.covers.hotWater;
   $("ht_fuel").hidden = !i.covers.heat; $("hw_fuel").hidden = !i.covers.hotWater;
@@ -422,17 +464,34 @@ function render(){
   askEngine(i);
   vd.className = "verdict v-" + r.verdict;
   vd.textContent = {well_above:"Well above typical", above:"Above typical", typical:"About typical", below:"Below typical"}[r.verdict];
-  var d = m0(r.diff);
-  if(r.verdict==="well_above" || r.verdict==="above"){
-    $("hl").innerHTML = 'Your fee is <span class="amt">' + d + ' a month</span> above a typical similar home.';
-    $("an").textContent = "That's about " + m0(r.annualGap) + " a year, or " + Math.round(r.pct*100) + "% more than a typical home pays for the same services.";
-  } else if(r.verdict==="typical"){
-    $("hl").innerHTML = 'Your fee is about the same as a typical similar home.';
-    $("an").textContent = "Within 10% of what a similar home pays (" + (r.diff>=0 ? d + " more" : d + " less") + " a month).";
+  var d = m0(r.diff), mn = r.month ? MONTHS[r.month-1] : "";
+  if(mn){
+    // One month: the season moves the similar home's cost, the flat fee stays put.
+    if(r.verdict==="well_above" || r.verdict==="above"){
+      $("hl").innerHTML = 'In ' + mn + ', your fee is <span class="amt">' + d + '</span> above what a similar home pays.';
+      $("an").textContent = "That's " + Math.round(r.pct*100) + "% more than a typical home pays for the same services in " + mn + ".";
+    } else if(r.verdict==="typical"){
+      $("hl").innerHTML = 'In ' + mn + ', your fee is about the same as a similar home pays.';
+      $("an").textContent = "Within 10% of what a similar home pays in " + mn + " (" + (r.diff>=0 ? d + " more" : d + " less") + ").";
+    } else {
+      $("hl").innerHTML = 'In ' + mn + ', your fee is <span class="amt">' + d + '</span> below what a similar home pays.';
+      $("an").textContent = "A similar home would pay more for the same services in " + mn + ".";
+    }
+    $("yr").textContent = "One month is not the whole story: a flat fee stays the same while energy use moves with the season. Over a whole year a similar home averages " + m0(r.yearTypical) + " a month, so this fee comes to about " + m0(r.annualGap) + (r.annualGap >= 0 ? " more" : " less") + " a year. Rates are 2025 averages, so the month changes usage, not the price per unit.";
   } else {
-    $("hl").innerHTML = 'Your fee is <span class="amt">' + d + ' a month</span> below a typical similar home.';
-    $("an").textContent = "A similar home would pay more for the same services. Nothing to fix here.";
+    if(r.verdict==="well_above" || r.verdict==="above"){
+      $("hl").innerHTML = 'Your fee is <span class="amt">' + d + ' a month</span> above a typical similar home.';
+      $("an").textContent = "That's about " + m0(r.annualGap) + " a year, or " + Math.round(r.pct*100) + "% more than a typical home pays for the same services.";
+    } else if(r.verdict==="typical"){
+      $("hl").innerHTML = 'Your fee is about the same as a typical similar home.';
+      $("an").textContent = "Within 10% of what a similar home pays (" + (r.diff>=0 ? d + " more" : d + " less") + " a month).";
+    } else {
+      $("hl").innerHTML = 'Your fee is <span class="amt">' + d + ' a month</span> below a typical similar home.';
+      $("an").textContent = "A similar home would pay more for the same services. Nothing to fix here.";
+    }
+    $("yr").textContent = "Compared with the yearly average month, because a flat fee is the same all year. Pick a month above to see one season.";
   }
+  $("n_typ_l").textContent = mn ? "in " + mn : "per month";
   $("n_fee").textContent = m0(i.fee); $("n_typ").textContent = m0(r.typical);
   $("n_rng").textContent = r.hasRange ? (m0(r.lo) + "–" + m0(r.hi)) : m0(r.typical);
   $("n_rng_l").textContent = r.hasRange ? "middle half" : "gas only, no range yet";
@@ -452,12 +511,12 @@ function render(){
   $("peer").textContent = "Similar home: " + homeText(i);
   // breakdown
   var rows = [];
-  Object.keys(r.eParts).forEach(function(k){ rows.push([LABEL_E[k], Math.round(r.eParts[k]) + " kWh", money(r.ue.rate*r.eParts[k],2)]); });
+  Object.keys(r.eParts).forEach(function(k){ rows.push([useLabel(LABEL_E, k, mn), Math.round(r.eParts[k]) + " kWh", money(r.ue.rate*r.eParts[k],2)]); });
   if(r.eFixed) rows.push([r.ue.name + " monthly customer charge", "", money(r.eFixed,2)]);
-  Object.keys(r.gParts).forEach(function(k){ rows.push([LABEL_G[k], r.gParts[k].toFixed(1) + " therms", money(r.ug.rate*r.gParts[k],2)]); });
+  Object.keys(r.gParts).forEach(function(k){ rows.push([useLabel(LABEL_G, k, mn), r.gParts[k].toFixed(1) + " therms", money(r.ug.rate*r.gParts[k],2)]); });
   if(r.gFixed) rows.push([r.ug.name + " gas customer charge", "", money(r.gFixed,2)]);
   var html = rows.map(function(x){ return "<tr><td>"+x[0]+"</td><td>"+x[1]+"</td><td>"+x[2]+"</td></tr>"; }).join("");
-  html += '<tr class="tot"><td>Typical monthly cost, same services</td><td></td><td>' + money(r.typical,2) + "</td></tr>";
+  html += '<tr class="tot"><td>' + (mn ? "Typical cost in " + mn + ", same services" : "Typical monthly cost, same services") + '</td><td></td><td>' + money(r.typical,2) + "</td></tr>";
   $("bd").innerHTML = html;
   var high = r.verdict==="well_above" || r.verdict==="above";
   $("draft").disabled = !high;
@@ -482,9 +541,16 @@ function letter(i, r){
   L.push("Dear " + who + ","); L.push("");
   L.push("I'm writing about the flat energy fee for " + (ad || "my apartment") + ". I pay " + m0(i.fee) + " a month, and the fee covers " + coverText(i.covers, i) + ".");
   L.push("");
-  L.push("I compared the fee with public data for similar homes. A " + brs + " " + t.label + " in " + BORO[i.borough] + " with " + ppl + " typically uses " + usage.join(" and ") + " a month. At " + cos + "'s 2025 residential rates, that costs about " + m0(r.typical) + " a month." + (r.hasRange ? " Most similar homes pay between " + m0(r.lo) + " and " + m0(r.hi) + "." : ""));
-  L.push("");
-  L.push("My fee is about " + m0(r.diff) + " a month above that, or about " + m0(r.annualGap) + " a year.");
+  var mn = r.month ? MONTHS[r.month-1] : "";
+  if(mn){
+    L.push("I compared the fee with public data for similar homes. In " + mn + ", a " + brs + " " + t.label + " in " + BORO[i.borough] + " with " + ppl + " typically uses " + usage.join(" and ") + ". At " + cos + "'s 2025 residential rates, that costs about " + m0(r.typical) + " for the month." + (r.hasRange ? " Most similar homes pay between " + m0(r.lo) + " and " + m0(r.hi) + "." : "") + " Averaged over a whole year, a similar home pays about " + m0(r.yearTypical) + " a month.");
+    L.push("");
+    L.push("My fee is about " + m0(r.diff) + " above the " + mn + " cost" + (r.annualGap > 0 ? ", and about " + m0(r.annualGap) + " a year above the yearly cost." : "."));
+  } else {
+    L.push("I compared the fee with public data for similar homes. A " + brs + " " + t.label + " in " + BORO[i.borough] + " with " + ppl + " typically uses " + usage.join(" and ") + " a month. At " + cos + "'s 2025 residential rates, that costs about " + m0(r.typical) + " a month." + (r.hasRange ? " Most similar homes pay between " + m0(r.lo) + " and " + m0(r.hi) + "." : ""));
+    L.push("");
+    L.push("My fee is about " + m0(r.diff) + " a month above that, or about " + m0(r.annualGap) + " a year.");
+  }
   L.push("");
   L.push("Could you share how the fee is calculated, for example the building's actual energy cost for my unit? If the fee is higher than that cost, I'd ask that it be adjusted.");
   L.push("");
@@ -494,7 +560,7 @@ function letter(i, r){
   return L.join("\n");
 }
 // events
-["fee","c_el","c_cg","c_ht","c_hw","ht_fuel","hw_fuel","boro","type","ac","sqft"].forEach(function(id){ $(id).addEventListener("input", render); $(id).addEventListener("change", render); });
+["fee","mo","c_el","c_cg","c_ht","c_hw","ht_fuel","hw_fuel","boro","type","ac","sqft"].forEach(function(id){ $(id).addEventListener("input", render); $(id).addEventListener("change", render); });
 document.querySelectorAll('input[name="br"]').forEach(function(el){ el.addEventListener("change", render); });
 $("pm").addEventListener("click", function(){ people = Math.max(1, people-1); $("pp").textContent = people; render(); });
 $("pl").addEventListener("click", function(){ people = Math.min(6, people+1); $("pp").textContent = people >= 6 ? "6+" : people; render(); });
@@ -505,6 +571,47 @@ $("lt").addEventListener("input", function(){ letterDirty = true; });
 $("copy").addEventListener("click", function(){
   var ta = $("lt"), done = function(){ $("cpd").hidden = false; setTimeout(function(){ $("cpd").hidden = true; }, 1800); };
   try { navigator.clipboard.writeText(ta.value).then(done, function(){ ta.focus(); ta.select(); }); } catch(e){ ta.focus(); ta.select(); }
+});
+
+// ---- Open the letter in the tenant's own email app. Nothing is sent from here. ----
+$("mail").addEventListener("click", function(){
+  var to = $("le").value.trim();
+  if(!/^[^\s@,;?&]+@[^\s@,;?&]+\.[^\s@,;?&]{2,}$/.test(to)) to = "";
+  this.href = "mailto:" + to + "?subject=" + encodeURIComponent("Question about my flat energy fee") +
+    "&body=" + encodeURIComponent($("lt").value.replace(/\r?\n/g, "\r\n"));
+});
+
+// ---- Optional follow-up: the only place this page collects anything personal. ----
+$("fu").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var email = $("fe").value.trim(), note = $("fn"), s = render();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ note.textContent = "Enter a valid email address."; return; }
+  if(!$("fc").checked){ note.textContent = "Tick the box so we know it's OK to email you."; return; }
+  var context = s ? {query:engineQuery(s.i), fee:s.i.fee, verdict:s.r.verdict, typical:s.r.typical, lo:s.r.lo, hi:s.r.hi, yearTypical:s.r.yearTypical} : {};
+  $("fs").disabled = true; note.textContent = "Saving.";
+  fetch("/api/follow-up", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({email:email, consent:true, context:context})})
+    .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(d){ if(!res.ok || !d.ok) throw new Error(d.error || "Could not save that. Please try again."); }); })
+    .then(function(){ note.textContent = "Saved. We'll check in after your next fee notice."; $("fe").value = ""; $("fc").checked = false; })
+    .catch(function(e){ note.textContent = e.message || "Could not save that. Please try again."; })
+    .then(function(){ $("fs").disabled = false; });
+});
+
+// ---- The paid report. The offer only appears when the server says purchases are switched on. ----
+if(typeof fetch === "function"){
+  fetch("/api/report-config").then(function(res){ return res.ok ? res.json() : null; }).then(function(c){
+    if(!c || !c.enabled) return;
+    $("price").textContent = c.price; $("offer").hidden = false;
+    if(c.testMode) $("buynote").textContent = "Test mode. No real charge.";
+  }).catch(function(){});
+}
+$("buy").addEventListener("click", function(){
+  var s = render(), btn = $("buy"), note = $("buynote"); if(!s) return;
+  btn.disabled = true; note.textContent = "Opening secure checkout.";
+  try { localStorage.setItem("kw_report_for", JSON.stringify({name:$("nm").value.trim(), address:$("ad").value.trim()})); } catch(e){}
+  fetch("/api/checkout", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({query:engineQuery(s.i)})})
+    .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(d){ if(!res.ok || !d.ok || !d.url) throw new Error(d.error || "Could not start checkout. Please try again."); return d.url; }); })
+    .then(function(url){ window.location.href = url; })
+    .catch(function(e){ btn.disabled = false; note.textContent = e.message || "Could not start checkout. Please try again."; });
 });
 render();
 })();

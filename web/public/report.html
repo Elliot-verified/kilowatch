@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Energy fee report · Kilowatch</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1013" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+/* The paid report: one printable document. Same tokens as the fee check page. */
+:root{
+  color-scheme:light;
+  --bg:#F6F7F9; --surface:#FFFFFF; --ink:#0D0F12; --ink2:#3B4049; --muted:#646B77; --line:#E3E6EB; --soft:#EEF1F5;
+  --accent:#3B5BFD; --accent-soft:#E9EDFF;
+  --good:#1D8A4E; --good-soft:#E3F4EA; --warn:#A45F00; --warn-soft:#FFF1D6; --bad:#D63A3F; --bad-soft:#FCE8E8;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px rgba(16,24,40,.06);
+  --font:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --display:"Inter Display","Inter",-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  color-scheme:dark;
+  --bg:#0E1013; --surface:#161A1F; --ink:#F1F3F6; --ink2:#C9CED6; --muted:#98A0AC; --line:#2A2F37; --soft:#1E232A;
+  --accent:#7D92FF; --accent-soft:#1F2647;
+  --good:#45C07E; --good-soft:#15301F; --warn:#E5A84A; --warn-soft:#33270F; --bad:#FF6E73; --bad-soft:#3A1A1C;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35) }}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:18px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
+.mark{width:30px;height:30px;border-radius:9px;background:var(--ink);display:grid;place-items:center}
+.mark svg{width:16px;height:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;font-size:15px;border:0;border-radius:12px;padding:11px 16px;cursor:pointer;background:var(--ink);color:var(--bg);text-decoration:none}
+.btn:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:24px}
+.card + .card{margin-top:18px}
+h1{font-family:var(--display);font-size:clamp(28px,4vw,38px);line-height:1.08;letter-spacing:-.03em;margin:0 0 6px}
+h2{font-family:var(--display);font-size:20px;letter-spacing:-.02em;margin:0 0 12px}
+p{margin:0}
+.meta{font-size:13.5px;color:var(--muted)}
+.verdict{display:inline-flex;font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:6px 11px;border-radius:999px;margin:16px 0 10px}
+.v-well_above{background:var(--bad-soft);color:var(--bad)} .v-above{background:var(--warn-soft);color:var(--warn)}
+.v-typical,.v-below{background:var(--good-soft);color:var(--good)}
+.headline{font-family:var(--display);font-size:clamp(20px,2.6vw,26px);line-height:1.2;letter-spacing:-.02em;font-weight:700;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--ink2)}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.num{background:var(--soft);border-radius:14px;padding:12px 14px;min-width:0}
+.num small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.num strong{display:block;font-family:var(--display);font-size:clamp(18px,3.4vw,24px);letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px}
+.num span{font-size:12.5px;color:var(--muted)}
+ul,ol{margin:0;padding-left:20px;color:var(--ink2)}
+li{margin:6px 0}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:right;padding:6px 0 8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 0 8px 12px;border-bottom:1px solid var(--line);text-align:right;color:var(--ink2);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0;white-space:normal;color:var(--ink)}
+tr.tot td{border-bottom:0;font-weight:800;color:var(--ink)}
+tr.sel td{background:var(--accent-soft)}
+tr.sel td:first-child{font-weight:700}
+td.basis{white-space:normal;text-align:left;font-size:13px;color:var(--muted);min-width:180px}
+.note{font-size:12.5px;color:var(--muted);margin-top:10px}
+.src a{color:var(--ink2)}
+.state{text-align:center;padding:48px 24px}
+.state p{color:var(--ink2);margin:8px auto 18px;max-width:46ch}
+.pill{font-size:12px;font-weight:700;color:var(--warn);background:var(--warn-soft);padding:3px 9px;border-radius:999px;margin-left:8px;white-space:nowrap}
+@media (max-width:560px){.card{padding:18px}.nums{gap:8px}.num{padding:10px 11px}}
+@media print{
+  :root{--bg:#fff;--surface:#fff;--ink:#000;--ink2:#222;--muted:#555;--line:#ccc;--soft:#f3f3f3;--shadow:none;color-scheme:light}
+  .noprint{display:none!important}
+  .wrap{max-width:none;padding:0}
+  .card{border:0;padding:0;box-shadow:none;break-inside:avoid}
+  .card + .card{margin-top:22px}
+  tr{break-inside:avoid}
+  a{color:inherit;text-decoration:none}
+  .src a::after{content:" (" attr(href) ")";font-size:11px;color:#555;word-break:break-all}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/" aria-label="Kilowatch fee check"><span class="mark" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M9.2 1.5 3.6 9h3.9l-.9 5.5L12.4 7H8.5l.7-5.5Z" fill="#FFD43B"/></svg></span>Kilowatch</a>
+    <button class="btn noprint" type="button" id="print" hidden>Print or save as PDF</button>
+  </header>
+
+  <section class="card state" id="state" aria-live="polite">
+    <h1 id="st_h">Loading your report</h1>
+    <p id="st_p">One moment while we confirm your purchase.</p>
+    <a class="btn" id="st_a" href="/" hidden>Back to the fee check</a>
+  </section>
+
+  <main id="rep" hidden></main>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+function el(tag, cls, text){ var n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = text; return n; }
+function m0(x){ return "$" + Math.round(Math.abs(x)).toLocaleString("en-US"); }
+function m2(x){ return "$" + Math.abs(x).toLocaleString("en-US",{minimumFractionDigits:2, maximumFractionDigits:2}); }
+function signed(x){ return (x < 0 ? "−" : "+") + m0(x); }
+function card(title){ var c = el("section","card"); if(title) c.appendChild(el("h2", null, title)); return c; }
+function list(tag, items){ var l = el(tag); items.forEach(function(t){ l.appendChild(el("li", null, t)); }); return l; }
+function table(head, rows){
+  var wrap = el("div","tablewrap"), t = el("table"), tr = el("tr");
+  head.forEach(function(h){ tr.appendChild(el("th", null, h)); });
+  var thead = el("thead"); thead.appendChild(tr); t.appendChild(thead);
+  var body = el("tbody");
+  rows.forEach(function(r){
+    var row = el("tr", r.cls || "");
+    r.cells.forEach(function(c){ var td = el("td", (c && c.cls) || "", (c && c.text != null) ? c.text : c); row.appendChild(td); });
+    body.appendChild(row);
+  });
+  t.appendChild(body); wrap.appendChild(t); return wrap;
+}
+function fail(title, text){
+  $("st_h").textContent = title; $("st_p").textContent = text; $("st_a").hidden = false;
+}
+
+function draw(r, testMode){
+  var root = $("rep"), mn = r.monthName || "", high = r.verdict === "well_above" || r.verdict === "above";
+  var who = {}; try { who = JSON.parse(localStorage.getItem("kw_report_for") || "{}") || {}; } catch(e){}
+
+  // Summary
+  var top = el("section","card");
+  var h1 = el("h1", null, r.title); if(testMode) h1.appendChild(el("span","pill","Test purchase"));
+  top.appendChild(h1);
+  var when = new Date(r.generated + "T12:00:00").toLocaleDateString("en-US",{month:"long", day:"numeric", year:"numeric"});
+  var forWhom = [who.name, who.address].filter(Boolean).join(", ");
+  top.appendChild(el("p","meta","Prepared " + when + (forWhom ? " for " + forWhom : "") + (mn ? ". Compared with " + mn + "." : ". Compared with the yearly average month.")));
+  top.appendChild(el("div","verdict v-" + r.verdict, r.verdictTitle));
+  var d = m0(r.difference), head;
+  if(mn) head = high ? "In " + mn + ", the fee is " + d + " above what a similar home pays."
+             : (r.verdict === "typical" ? "In " + mn + ", the fee is about the same as a similar home pays." : "In " + mn + ", the fee is " + d + " below what a similar home pays.");
+  else head = high ? "The fee is " + d + " a month above a typical similar home."
+             : (r.verdict === "typical" ? "The fee is about the same as a typical similar home." : "The fee is " + d + " a month below a typical similar home.");
+  top.appendChild(el("p","headline", head));
+  top.appendChild(el("p","sub","Over a whole year a similar home averages " + m0(r.yearlyTypical) + " a month, so a flat " + m0(r.fee) + " fee comes to about " + m0(r.annualGap) + (r.annualGap >= 0 ? " more" : " less") + " a year."));
+  var nums = el("div","nums");
+  [["The fee", m0(r.fee), "per month"], ["Typical home", m0(r.typical), mn ? "in " + mn : "per month"],
+   ["Most homes", r.hasRange ? m0(r.low) + "–" + m0(r.high) : m0(r.typical), r.hasRange ? "middle half" : "gas only, no range yet"]].forEach(function(n){
+    var box = el("div","num"); box.appendChild(el("small", null, n[0])); box.appendChild(el("strong", null, n[1])); box.appendChild(el("span", null, n[2])); nums.appendChild(box);
+  });
+  top.appendChild(nums);
+  root.appendChild(top);
+
+  // Figures behind the letter
+  var pts = card("The figures behind your letter");
+  pts.appendChild(list("ul", r.letterPoints));
+  root.appendChild(pts);
+
+  // Itemised typical cost
+  var it = card(mn ? "What a similar home pays in " + mn : "What a similar home pays in a typical month");
+  var rows = r.lines.map(function(l){
+    var q = l.quantity == null ? "" : (l.unit === "kWh" ? Math.round(l.quantity).toLocaleString("en-US") + " kWh" : l.quantity.toFixed(1) + " therms");
+    return {cells:[l.label, q, m2(l.cost)]};
+  });
+  rows.push({cls:"tot", cells:[r.totalLabel, "", m2(r.typical)]});
+  it.appendChild(table(["Service", "Use", "Cost"], rows));
+  root.appendChild(it);
+
+  // Month by month
+  var mm = card("Month by month");
+  var hasE = r.months.some(function(m){ return m.kwh > 0; }), hasG = r.months.some(function(m){ return m.therms > 0; });
+  var headRow = ["Month"]; if(hasE) headRow.push("Electricity"); if(hasG) headRow.push("Gas"); headRow.push("Similar home", "The fee", "Difference");
+  var mrows = r.months.map(function(m){
+    var cells = [m.month]; if(hasE) cells.push(Math.round(m.kwh).toLocaleString("en-US") + " kWh"); if(hasG) cells.push(m.therms.toFixed(1) + " therms");
+    cells.push(m2(m.typical), m2(m.fee), signed(m.difference));
+    return {cls: m.month === mn ? "sel" : "", cells: cells};
+  });
+  var tot = ["Whole year"]; if(hasE) tot.push(""); if(hasG) tot.push(""); tot.push(m2(r.year.typical), m2(r.year.fee), signed(r.year.difference));
+  mrows.push({cls:"tot", cells: tot});
+  mm.appendChild(table(headRow, mrows));
+  mm.appendChild(el("p","note","A flat fee stays the same while a similar home's cost moves with the season, so single months swing both ways. The whole-year row is the fair comparison for a fee that never changes."));
+  root.appendChild(mm);
+
+  // Rates and assumptions
+  var ra = card("Rates and assumptions");
+  ra.appendChild(table(["Utility", "Fixed charge", "Price", "Basis"], r.rates.map(function(x){
+    return {cells:[x.utility + " (" + x.fuel + ")", m2(x.fixed) + " a month", "$" + x.rate.toFixed(4) + " per " + x.unit, {cls:"basis", text:x.basis}]};
+  })));
+  var as = list("ul", r.assumptions); as.style.marginTop = "14px"; ra.appendChild(as);
+  root.appendChild(ra);
+
+  // Method
+  var me = card("How this was calculated");
+  me.appendChild(list("ol", r.method));
+  root.appendChild(me);
+
+  // Sources
+  var so = card("Sources");
+  var ul = el("ul","src");
+  r.sources.forEach(function(s){
+    var li = el("li"), a = el("a", null, s.title);
+    if(/^https:\/\//.test(s.url)){ a.href = s.url; a.target = "_blank"; a.rel = "noopener"; }
+    li.appendChild(a); li.appendChild(document.createTextNode(". " + s.publisher + ", " + s.year + "."));
+    ul.appendChild(li);
+  });
+  so.appendChild(ul);
+  so.appendChild(el("p","note", r.caveat));
+  so.appendChild(el("p","note","Calculated by " + r.engine + ". Keep this page's address: it is your link back to this report."));
+  root.appendChild(so);
+
+  $("state").hidden = true; root.hidden = false; $("print").hidden = false;
+  document.title = "Energy fee report · " + r.verdictTitle + " · Kilowatch";
+}
+
+$("print").addEventListener("click", function(){ window.print(); });
+var session = new URLSearchParams(location.search).get("session_id");
+if(!session){
+  fail("No report here yet", "The report is created after purchase. Start with the fee check and choose the full report.");
+} else {
+  fetch("/api/report?session_id=" + encodeURIComponent(session), {headers:{Accept:"application/json"}})
+    .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(d){ return {status:res.status, body:d}; }); })
+    .then(function(x){
+      if(x.status === 200 && x.body.ok && x.body.report) draw(x.body.report, x.body.testMode);
+      else if(x.status === 402) fail("This report hasn't been paid for", "The checkout wasn't completed, so there is nothing to show. You haven't been charged.");
+      else if(x.status === 503) fail("Reports aren't available right now", "Purchases are switched off at the moment. Please try again later.");
+      else fail("We couldn't open this report", x.body.error || "Please check the link, or start again from the fee check.");
+    })
+    .catch(function(){ fail("We couldn't reach the report", "Check your connection and reload this page."); });
+}
+})();
+</script>
+</body>
+</html>

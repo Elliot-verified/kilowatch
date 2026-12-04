@@ -44,6 +44,7 @@ def build_fee_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m nyc_bill_check fee",
                                 description="Compare a flat monthly energy fee with a similar NYC home.")
     p.add_argument("--amount", type=float, required=True, help="the flat fee in dollars per month")
+    p.add_argument("--month", type=int, help="1-12 to compare with that month; leave out for the yearly average")
     p.add_argument("--electricity", action="store_true", help="the fee covers electricity")
     p.add_argument("--cooking-gas", action="store_true", help="the fee covers cooking gas")
     p.add_argument("--heat", action="store_true", help="the fee covers heat")
@@ -66,7 +67,7 @@ def fee_main(argv) -> int:
     a = build_fee_parser().parse_args(argv)
     fee = Fee(amount=a.amount, electricity=a.electricity, cooking_gas=a.cooking_gas, heat=a.heat,
               hot_water=a.hot_water, heat_fuel=a.heat_fuel, water_fuel=a.water_fuel, air_conditioning=a.ac,
-              bedrooms=a.bedrooms, gas_company=a.gas_company)
+              bedrooms=a.bedrooms, gas_company=a.gas_company, month=a.month)
     home = Home(housing_type=a.home, borough=a.borough, sqft=a.sqft, people=a.people)
     try:
         result = check_fee(fee, home, Baselines.load(a.db))

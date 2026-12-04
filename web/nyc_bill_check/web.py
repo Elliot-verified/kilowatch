@@ -1,12 +1,13 @@
-"""HTTP request handling for the fee check, kept free of any web framework.
+"""HTTP request handling, kept free of any web framework.
 
-``fee_check_response`` turns query parameters into a status code and a JSON-ready dict. The
-Vercel function (``api/fee_check.py``), the local dev server (``dev_server.py``) and the tests
-all call it, so they cannot drift apart.
+Each ``*_response`` function turns request data into a status code and a JSON-ready dict. The
+Vercel functions in ``api/``, the local dev server (``dev_server.py``) and the tests all call
+them, so they cannot drift apart.
 
-Query parameters
-----------------
+Fee-check inputs (query parameters)
+-----------------------------------
 fee            monthly fee in dollars (required)
+month          1-12 to compare with that month; leave out (or 0) for the yearly average month
 electricity    1 or 0: the fee covers electricity            (default 1)
 cooking_gas    1 or 0: the fee covers cooking gas            (default 0)
 heat           1 or 0: the fee covers heat                   (default 0)
@@ -25,10 +26,13 @@ from __future__ import annotations
 
 from functools import lru_cache
 from typing import Mapping
+from urllib.parse import parse_qs, urlencode
 
 from . import __version__
 from .engine import Baselines, Home
 from .fee import VERDICT_TITLES, Fee, check_fee
+from .payments import PaymentConfig, PaymentError, create_checkout, paid_inputs
+from .report import build_report
 
 _TRUE = {"1", "true", "yes", "on"}
 _FALSE = {"0", "false", "no", "off", ""}
@@ -57,35 +61,75 @@ def _number(params: Mapping[str, str], name: str, kind=float, required=False):
             raise ValueError(f"'{name}' is required.")
         return None
     try:
-        value = kind(float(raw)) if kind is int else float(raw)
+        value = float(raw)
     except ValueError:
         raise ValueError(f"'{name}' must be a number.") from None
     if value != value or value in (float("inf"), float("-inf")):
         raise ValueError(f"'{name}' must be a number.")
+    if kind is int:
+        if value != int(value):
+            raise ValueError(f"'{name}' must be a whole number.")
+        return int(value)
     return value
 
 
+def parse_inputs(params: Mapping[str, str]) -> tuple[Fee, Home]:
+    """Query parameters to engine inputs. Raises ValueError with a plain-English message."""
+    month = _number(params, "month", int)
+    fee = Fee(
+        amount=_number(params, "fee", required=True),
+        electricity=_flag(params, "electricity", True),
+        cooking_gas=_flag(params, "cooking_gas", False),
+        heat=_flag(params, "heat", False),
+        hot_water=_flag(params, "hot_water", False),
+        heat_fuel=str(params.get("heat_fuel", "gas")).strip().lower() or "gas",
+        water_fuel=str(params.get("water_fuel", "gas")).strip().lower() or "gas",
+        air_conditioning=_flag(params, "ac", True),
+        bedrooms=_number(params, "bedrooms", int),
+        gas_company=(str(params.get("gas_company", "")).strip().lower() or None),
+        month=month or None,                      # 0 means the whole year
+    )
+    home = Home(
+        housing_type=str(params.get("type", "apt5")).strip().lower() or "apt5",
+        borough=str(params.get("borough", "manhattan")).strip().lower() or "manhattan",
+        sqft=_number(params, "sqft"),
+        people=_number(params, "people", int),
+    )
+    return fee, home
+
+
+def canonical_query(fee: Fee, home: Home) -> str:
+    """The inputs as one query string, in a fixed order. Stored on a purchase so the paid report
+    is built from exactly what was checked out."""
+    q: dict[str, str] = {
+        "fee": repr(float(fee.amount)),
+        "electricity": str(int(fee.electricity)), "cooking_gas": str(int(fee.cooking_gas)),
+        "heat": str(int(fee.heat)), "hot_water": str(int(fee.hot_water)),
+        "heat_fuel": fee.heat_fuel, "water_fuel": fee.water_fuel,
+        "borough": home.borough, "type": home.housing_type, "ac": str(int(fee.air_conditioning)),
+    }
+    if fee.month:
+        q["month"] = str(fee.month)
+    if fee.bedrooms is not None:
+        q["bedrooms"] = str(fee.bedrooms)
+    if home.sqft:
+        q["sqft"] = repr(float(home.sqft))
+    if home.people:
+        q["people"] = str(home.people)
+    if fee.gas_company:
+        q["gas_company"] = fee.gas_company
+    return urlencode(q)
+
+
+def query_to_params(query: str) -> dict[str, str]:
+    return {k: v[-1] for k, v in parse_qs(query or "", keep_blank_values=True).items()}
+
+
+# --------------------------------------------------------------------------- free fee check
 def fee_check_response(params: Mapping[str, str], data: Baselines | None = None) -> tuple[int, dict]:
     """Run the fee check for a set of query parameters. Returns (HTTP status, JSON-ready body)."""
     try:
-        fee = Fee(
-            amount=_number(params, "fee", required=True),
-            electricity=_flag(params, "electricity", True),
-            cooking_gas=_flag(params, "cooking_gas", False),
-            heat=_flag(params, "heat", False),
-            hot_water=_flag(params, "hot_water", False),
-            heat_fuel=str(params.get("heat_fuel", "gas")).strip().lower() or "gas",
-            water_fuel=str(params.get("water_fuel", "gas")).strip().lower() or "gas",
-            air_conditioning=_flag(params, "ac", True),
-            bedrooms=_number(params, "bedrooms", int),
-            gas_company=(str(params.get("gas_company", "")).strip().lower() or None),
-        )
-        home = Home(
-            housing_type=str(params.get("type", "apt5")).strip().lower() or "apt5",
-            borough=str(params.get("borough", "manhattan")).strip().lower() or "manhattan",
-            sqft=_number(params, "sqft"),
-            people=_number(params, "people", int),
-        )
+        fee, home = parse_inputs(params)
         check = check_fee(fee, home, data or _baselines())
     except ValueError as error:
         return 400, {"ok": False, "error": str(error)}
@@ -94,8 +138,58 @@ def fee_check_response(params: Mapping[str, str], data: Baselines | None = None)
         "engine": f"nyc-bill-check {__version__}",
         "result": check.to_dict(),
         "verdictTitle": VERDICT_TITLES[check.verdict],
+        "monthName": check.month_name,
         "peer": check.peer_description,
         "sqft": check.sqft,
+        "totalLabel": check.total_label,
         "lines": [{"label": row.label, "quantity": row.quantity, "unit": row.unit, "cost": row.cost}
                   for row in check.lines],
     }
+
+
+# --------------------------------------------------------------------------- paid report
+NOT_ON = (503, {"ok": False, "error": "Report purchases are not switched on."})
+
+
+def report_config_response(env: Mapping[str, str] | None = None) -> tuple[int, dict]:
+    """Whether the paid report is on sale, and for how much. The page hides the offer when it is not."""
+    config = PaymentConfig.from_env(env)
+    if config is None:
+        return 200, {"enabled": False}
+    return 200, {"enabled": True, "price": config.price_text, "testMode": config.test_mode}
+
+
+def checkout_response(params: Mapping[str, str], origin: str, env: Mapping[str, str] | None = None,
+                      http=None, data: Baselines | None = None) -> tuple[int, dict]:
+    """Start a purchase of the report for these inputs. Returns Stripe's payment page URL."""
+    config = PaymentConfig.from_env(env)
+    if config is None:
+        return NOT_ON
+    try:
+        fee, home = parse_inputs(params)
+        check_fee(fee, home, data or _baselines())          # refuse to sell a report for unusable input
+        url = create_checkout(config, canonical_query(fee, home), origin, http)
+    except ValueError as error:
+        return 400, {"ok": False, "error": str(error)}
+    except PaymentError:
+        return 502, {"ok": False, "error": "Could not start checkout. Please try again in a moment."}
+    return 200, {"ok": True, "url": url}
+
+
+def report_response(params: Mapping[str, str], env: Mapping[str, str] | None = None, http=None,
+                    data: Baselines | None = None) -> tuple[int, dict]:
+    """The report for a paid checkout session. 402 when the session has not been paid for."""
+    config = PaymentConfig.from_env(env)
+    if config is None:
+        return NOT_ON
+    try:
+        inputs = paid_inputs(config, str(params.get("session_id", "")).strip(), http)
+        if inputs is None:
+            return 402, {"ok": False, "paid": False, "error": "This report has not been paid for."}
+        fee, home = parse_inputs(query_to_params(inputs))
+        report = build_report(fee, home, data or _baselines())
+    except ValueError as error:
+        return 400, {"ok": False, "error": str(error)}
+    except PaymentError:
+        return 502, {"ok": False, "error": "Could not confirm the purchase. Please try again in a moment."}
+    return 200, {"ok": True, "paid": True, "testMode": config.test_mode, "report": report}

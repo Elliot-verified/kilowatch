@@ -5,7 +5,8 @@ Is a flat energy fee fair? This folder is the hosted web app and the Python engi
 - **Web app:** `public/index.html`. One static page, no framework, no build step.
 - **Engine:** `nyc_bill_check/`, pure Python (standard library only). It is Team 107's NYC bill-check
   engine with a flat-fee check added in `nyc_bill_check/fee.py`.
-- **API:** `api/fee_check.py`, a Vercel Python function at `/api/fee-check`.
+- **API:** Vercel Python functions in `api/`: the free check at `/api/fee-check`, and the paid report's
+  `/api/report-config`, `/api/checkout` and `/api/report`.
 - **Data:** `nyc_bill_check/data/nyc_energy_baselines.sqlite`. The engine reads every number from this
   database. `data/nyc_energy_baselines.xlsx` is the same model as an Excel workbook.
 
@@ -20,8 +21,12 @@ the built-in estimate stays on screen and the page says so.
 ## Run it locally
 
 ```bash
-python dev_server.py          # http://localhost:4173, the page plus the API
+python dev_server.py                    # http://localhost:4173, the page plus the API
+python dev_server.py --fake-payments    # also switch on the paid report, with a stand-in for Stripe
 ```
+
+With `--fake-payments`, "checkout" is a local page that marks the purchase paid and sends you to the
+report. No Stripe account, no money, no network. That stand-in exists only in `dev_server.py`.
 
 ## Check a fee from the command line
 
@@ -29,6 +34,7 @@ python dev_server.py          # http://localhost:4173, the page plus the API
 python -m nyc_bill_check fee --amount 155 --electricity --ac --bedrooms 1 --people 2 --borough manhattan
 python -m nyc_bill_check fee --amount 320 --electricity --cooking-gas --heat --hot-water --ac \
     --home apt24 --borough brooklyn --bedrooms 2 --people 3
+python -m nyc_bill_check fee --amount 155 --electricity --ac --bedrooms 1 --people 2 --month 7
 python -m nyc_bill_check fee --help
 ```
 
@@ -52,7 +58,8 @@ raises `ValueError` with a plain-English message.
 GET /api/fee-check?fee=155&electricity=1&bedrooms=1&people=2&borough=manhattan&type=apt5&ac=1
 ```
 
-Parameters: `fee` (required), `electricity`, `cooking_gas`, `heat`, `hot_water`, `ac` (1 or 0),
+Parameters: `fee` (required), `month` (1 to 12; leave out for the whole year), `electricity`,
+`cooking_gas`, `heat`, `hot_water`, `ac` (1 or 0),
 `heat_fuel` and `water_fuel` (`gas` or `electric`), `borough`, `type` (`apt5`, `apt24`, `sfa`, `sfd`),
 `bedrooms` (0 to 3), `sqft`, `people`, `gas_company` (`coned` or `ngrid`). The response is JSON with
 `result` (the numbers the page draws), `lines`, `peer` and `engine`. Bad input returns 400 with an
@@ -65,8 +72,14 @@ Parameters: `fee` (required), `electricity`, `cooking_gas`, `heat`, `hot_water`,
    doesn't know their floor area, the typical size for their bedroom count is used.
 2. **What the fee covers.** Only those services are kept: electricity, cooking gas, heat, hot water.
    Heat and hot water count as gas or electric, whichever the building uses.
-3. **A flat fee is flat.** It is compared with the yearly average month, not one season.
-4. **Price.** Each utility's fixed charge plus its price per unit, at 2025 rates.
+3. **Month or year.** A flat fee is the same every month, so by default it is compared with the
+   yearly average month. Choose a month and the similar home's usage follows the season instead:
+   heating by Central Park heating degree days, cooling by cooling degree days, water heating with
+   a mild winter bump. The same fee can read "below typical" in July and "well above" in January,
+   so a single-month result always shows the whole-year figure next to it.
+4. **Price.** Each utility's fixed charge plus its price per unit, at 2025 rates. These are yearly
+   averages. The database has no month-by-month rates, so the month changes how much energy a
+   similar home uses, not the price per unit.
 5. **Range.** Homes vary, so the page shows where the middle half of similar homes fall. The range
    scales electricity use by the 25th and 75th percentiles of real New York apartments around the
    model. There is no measured spread for gas yet, so a gas-only fee has no range.
@@ -77,6 +90,49 @@ The range percentiles and the floor area by bedroom count come from Team 107's b
 household microdata. They are stored in the database (`fee_spread_p25`, `fee_spread_p75`,
 `apartment_sqft_by_bedrooms`) but, unlike the rest of the inputs, cannot be re-derived from the
 published tables in `build/source_data.py`.
+
+## The letter, and following up
+
+The page drafts a letter to the landlord. It never sends anything itself:
+
+- **Copy letter** puts the text on the clipboard.
+- **Open in my email app** opens a draft in the tenant's own mail app, addressed to the landlord's
+  email if they entered one. The tenant presses send.
+- **Keep me posted** is optional. It stores the tenant's email, the consent they ticked, and the
+  fee check they were looking at, so the team can follow up by hand. No name or address is stored.
+  The page posts to `/api/follow-up`, which `vercel.json` forwards to the Kilowatch backend
+  (`backend/api/followups.ts`); records land in its Blob store under `followups/`. To read them,
+  open the store in the Vercel dashboard. There is no public way to read them back.
+
+## The paid report
+
+A printable report for one fee check: the figures the letter states, the itemised typical cost, the
+similar home's cost month by month, the rates and assumptions, the method, and every source
+(`nyc_bill_check/report.py`, shown by `public/report.html`).
+
+It is sold through Stripe Checkout and the paywall is enforced on the server:
+
+1. "Get the report" posts the inputs to `/api/checkout`, which creates a Checkout Session and sends
+   the buyer to Stripe's hosted payment page. Card details never touch this site.
+2. Stripe sends the buyer back to `/report.html?session_id=...`.
+3. `/api/report` asks Stripe whether that session was paid. Only then does it build the report, from
+   the inputs stored on the session. An unpaid, unknown or unrelated session gets nothing.
+
+The session id in the address is the buyer's link back to their report. Nothing about the purchase
+is stored by Kilowatch.
+
+**Switching it on.** Add these to the `kilowatch` project in Vercel (Settings, Environment Variables),
+then redeploy:
+
+| Variable | Value |
+|---|---|
+| `STRIPE_SECRET_KEY` | Your Stripe secret key. Use the test key (`sk_test_...`) first; no real charges. |
+| `REPORT_PRICE_CENTS` | The price in cents, for example `500` for $5.00. Minimum 50. |
+| `REPORT_CURRENCY` | Optional, default `usd`. |
+| `SITE_URL` | Optional. The site's public address, if it should not be taken from the request. |
+
+Until both of the first two are set, the page hides the report offer and the endpoints answer 503.
+In test mode the page says "Test mode. No real charge." and Stripe's test cards work.
 
 ## The monthly bill check
 
@@ -124,13 +180,16 @@ Gaps under 10% are reported as "about the same", since real homes vary widely.
 ## Project layout
 
 ```
-public/                        the static site: index.html, icons, web manifest
-api/fee_check.py               Vercel Python function for /api/fee-check
+public/                        the static site: index.html, report.html, icons, web manifest
+api/                           Vercel Python functions: fee_check, report_config, checkout, report
 dev_server.py                  local server: the site plus the API
 nyc_bill_check/
   engine.py                    monthly bill comparison and the shared usage model
-  fee.py                       flat-fee check
-  web.py                       query parameters in, JSON out (used by the API and the dev server)
+  fee.py                       flat-fee check, for the whole year or one month
+  report.py                    the paid report's content
+  payments.py                  Stripe Checkout (standard library only)
+  web.py                       request data in, JSON out (used by the API and the dev server)
+  vercel_http.py               HTTP helpers shared by the functions in api/
   cli.py, __main__.py          command line
   data/nyc_energy_baselines.sqlite
 build/                         rebuilds the database from the source figures
@@ -162,14 +221,15 @@ pip install pytest openpyxl
 pytest
 ```
 
-The suite covers the bill engine, the fee engine, the HTTP layer, page-to-engine parity (needs
-Node), and the workbook against the database (needs openpyxl). The Streamlit test is skipped unless
+The suite covers the bill engine, the fee engine (whole year and each month), the report, the
+paywall against a stand-in for Stripe, the HTTP layer, page-to-engine parity (needs Node), and the
+workbook against the database (needs openpyxl). The Streamlit test is skipped unless
 Streamlit is installed.
 
 ## Hosting
 
 Deploys on Vercel from this folder (project `kilowatch`, root directory `web`) on every push to `main`. `public/` is served as static files and
-`api/fee_check.py` runs as a Python function. Nothing needs installing: the engine uses only the
+each file in `api/` runs as a Python function. Nothing needs installing: the engine uses only the
 standard library.
 
 ## Limits

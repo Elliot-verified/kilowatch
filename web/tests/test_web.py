@@ -35,6 +35,18 @@ def test_all_parameters():
     assert body["result"]["ug"]["name"] == "National Grid"
 
 
+def test_month_parameter():
+    _, year = fee_check_response({"fee": "155", "bedrooms": "1", "people": "2"})
+    _, zero = fee_check_response({"fee": "155", "bedrooms": "1", "people": "2", "month": "0"})
+    _, july = fee_check_response({"fee": "155", "bedrooms": "1", "people": "2", "month": "7"})
+    assert year["result"] == zero["result"] and year["monthName"] is None and year["result"]["month"] == 0
+    assert july["monthName"] == "July" and july["result"]["verdict"] == "below"
+    assert july["result"]["yearTypical"] == pytest.approx(year["result"]["typical"])
+    assert july["totalLabel"] == "Typical cost in July, same services"
+    assert fee_check_response({"fee": "155", "month": "13"})[0] == 400
+    assert fee_check_response({"fee": "155", "month": "1.5"})[0] == 400
+
+
 def test_sqft_overrides_bedrooms():
     _, by_bedrooms = fee_check_response({"fee": "155", "bedrooms": "1"})
     _, by_sqft = fee_check_response({"fee": "155", "bedrooms": "1", "sqft": "1200"})

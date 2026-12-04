@@ -9,6 +9,16 @@
         "4173"
       ],
       "port": 4173
+    },
+    {
+      "name": "kilowatch-web-stand-in-payments",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "web/dev_server.py",
+        "4174",
+        "--fake-payments"
+      ],
+      "port": 4174
     }
   ]
 }
