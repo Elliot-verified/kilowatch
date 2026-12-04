@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from nyc_bill_check.web import fee_check_response
+from nyc_bill_check.web import fee_check_response, sample_report_response
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -112,3 +112,32 @@ def test_vercelignore_keeps_what_the_function_needs():
             assert not (path == pattern or path.startswith(pattern.rstrip("/") + "/")), (pattern, path)
     for pattern in patterns:
         assert (ROOT.parent / pattern.rstrip("/")).exists(), f"{pattern} matches nothing"
+
+
+def test_sample_report_is_a_full_report_for_the_fixed_example():
+    status, body = sample_report_response()
+    assert status == 200 and body["ok"] and body["sample"] is True
+    report = body["report"]
+    assert report["fee"] == 155 and report["month"] == 0 and report["verdict"] == "well_above"
+    assert report["typical"] == pytest.approx(112.8935, abs=1e-4)
+    assert len(report["months"]) == 12 and len(report["sources"]) == 12 and report["letterPoints"]
+    json.dumps(body)
+
+
+def test_sample_report_cannot_be_steered_to_other_inputs(server):
+    """The sample ignores the query string, so it is not a way around the paywall."""
+    spec = importlib.util.spec_from_file_location("sample_report_function", ROOT / "api" / "sample_report.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    httpd = HTTPServer(("127.0.0.1", 0), module.handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        base = f"http://127.0.0.1:{httpd.server_address[1]}/api/sample_report"
+        with urllib.request.urlopen(base) as res:
+            plain = json.loads(res.read())
+            assert "s-maxage" in res.headers["Cache-Control"]
+        with urllib.request.urlopen(base + "?fee=999&borough=brooklyn&month=7&type=sfd") as res:
+            steered = json.loads(res.read())
+    finally:
+        httpd.shutdown()
+    assert steered == plain and steered["report"]["fee"] == 155

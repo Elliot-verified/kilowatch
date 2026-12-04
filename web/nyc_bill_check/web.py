@@ -147,6 +147,21 @@ def fee_check_response(params: Mapping[str, str], data: Baselines | None = None)
     }
 
 
+# --------------------------------------------------------------------------- sample report
+#: The example home the page opens with. The sample is always for these inputs.
+SAMPLE_QUERY = "fee=155&electricity=1&borough=manhattan&type=apt5&bedrooms=1&people=2&ac=1"
+
+
+def sample_report_response(data: Baselines | None = None) -> tuple[int, dict]:
+    """A complete report for the fixed example home, free to view.
+
+    It takes no inputs on purpose: the sample shows what a report contains without being a way
+    to get one's own report without paying.
+    """
+    fee, home = parse_inputs(query_to_params(SAMPLE_QUERY))
+    return 200, {"ok": True, "sample": True, "report": build_report(fee, home, data or _baselines())}
+
+
 # --------------------------------------------------------------------------- paid report
 NOT_ON = (503, {"ok": False, "error": "Report purchases are not switched on."})
 

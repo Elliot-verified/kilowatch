@@ -66,7 +66,10 @@ td.basis{white-space:normal;text-align:left;font-size:13px;color:var(--muted);mi
 .src a{color:var(--ink2)}
 .state{text-align:center;padding:48px 24px}
 .state p{color:var(--ink2);margin:8px auto 18px;max-width:46ch}
-.pill{font-size:12px;font-weight:700;color:var(--warn);background:var(--warn-soft);padding:3px 9px;border-radius:999px;margin-left:8px;white-space:nowrap}
+.pill{font-size:12px;font-weight:700;color:var(--warn);background:var(--warn-soft);padding:3px 9px;border-radius:999px;margin-left:8px;white-space:nowrap;vertical-align:middle;letter-spacing:0}
+.pill.s{color:var(--accent);background:var(--accent-soft)}
+.sample{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:18px;border-style:dashed;box-shadow:none;color:var(--ink2)}
+.sample strong{color:var(--ink)}
 @media (max-width:560px){.card{padding:18px}.nums{gap:8px}.num{padding:10px 11px}}
 @media print{
   :root{--bg:#fff;--surface:#fff;--ink:#000;--ink2:#222;--muted:#555;--line:#ccc;--soft:#f3f3f3;--shadow:none;color-scheme:light}
@@ -122,17 +125,29 @@ function fail(title, text){
   $("st_h").textContent = title; $("st_p").textContent = text; $("st_a").hidden = false;
 }
 
-function draw(r, testMode){
+function draw(r, testMode, sample){
   var root = $("rep"), mn = r.monthName || "", high = r.verdict === "well_above" || r.verdict === "above";
-  var who = {}; try { who = JSON.parse(localStorage.getItem("kw_report_for") || "{}") || {}; } catch(e){}
+  var who = {};
+  if(!sample){ try { who = JSON.parse(localStorage.getItem("kw_report_for") || "{}") || {}; } catch(e){} }
+
+  if(sample){
+    // Stays on the page when printed, so a sample cannot pass for someone's own report.
+    var banner = el("section","card sample"), words = el("p");
+    words.appendChild(el("strong", null, "This is a sample. "));
+    words.appendChild(document.createTextNode("It shows a full report for an example home. Yours is built from your own fee, home and month."));
+    banner.appendChild(words);
+    var go = el("a","btn noprint","Check my fee"); go.href = "/"; banner.appendChild(go);
+    root.appendChild(banner);
+  }
 
   // Summary
   var top = el("section","card");
-  var h1 = el("h1", null, r.title); if(testMode) h1.appendChild(el("span","pill","Test purchase"));
+  var h1 = el("h1", null, r.title);
+  if(sample) h1.appendChild(el("span","pill s","Sample")); else if(testMode) h1.appendChild(el("span","pill","Test purchase"));
   top.appendChild(h1);
   var when = new Date(r.generated + "T12:00:00").toLocaleDateString("en-US",{month:"long", day:"numeric", year:"numeric"});
   var forWhom = [who.name, who.address].filter(Boolean).join(", ");
-  top.appendChild(el("p","meta","Prepared " + when + (forWhom ? " for " + forWhom : "") + (mn ? ". Compared with " + mn + "." : ". Compared with the yearly average month.")));
+  top.appendChild(el("p","meta",(sample ? "Example prepared " : "Prepared ") + when + (forWhom ? " for " + forWhom : "") + (mn ? ". Compared with " + mn + "." : ". Compared with the yearly average month.")));
   top.appendChild(el("div","verdict v-" + r.verdict, r.verdictTitle));
   var d = m0(r.difference), head;
   if(mn) head = high ? "In " + mn + ", the fee is " + d + " above what a similar home pays."
@@ -203,16 +218,22 @@ function draw(r, testMode){
   });
   so.appendChild(ul);
   so.appendChild(el("p","note", r.caveat));
-  so.appendChild(el("p","note","Calculated by " + r.engine + ". Keep this page's address: it is your link back to this report."));
+  so.appendChild(el("p","note","Calculated by " + r.engine + "." + (sample ? "" : " Keep this page's address: it is your link back to this report.")));
   root.appendChild(so);
 
   $("state").hidden = true; root.hidden = false; $("print").hidden = false;
-  document.title = "Energy fee report · " + r.verdictTitle + " · Kilowatch";
+  document.title = (sample ? "Sample energy fee report" : "Energy fee report · " + r.verdictTitle) + " · Kilowatch";
 }
 
 $("print").addEventListener("click", function(){ window.print(); });
-var session = new URLSearchParams(location.search).get("session_id");
-if(!session){
+var query = new URLSearchParams(location.search), session = query.get("session_id");
+if(query.has("sample")){
+  $("st_h").textContent = "Loading the sample report"; $("st_p").textContent = "One moment.";
+  fetch("/api/sample-report", {headers:{Accept:"application/json"}})
+    .then(function(res){ return res.ok ? res.json() : Promise.reject(new Error("HTTP " + res.status)); })
+    .then(function(d){ if(!d.ok || !d.report) throw new Error("bad response"); draw(d.report, false, true); })
+    .catch(function(){ fail("We couldn't load the sample", "Check your connection and reload this page."); });
+} else if(!session){
   fail("No report here yet", "The report is created after purchase. Start with the fee check and choose the full report.");
 } else {
   fetch("/api/report?session_id=" + encodeURIComponent(session), {headers:{Accept:"application/json"}})

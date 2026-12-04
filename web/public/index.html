@@ -130,6 +130,7 @@ table.bd tr.tot td{border-bottom:0;font-weight:800;color:var(--ink)}
 .offer{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border:1px dashed var(--line);border-radius:14px;padding:12px 14px}
 .offer div{flex:1 1 220px;min-width:0;font-size:13px;color:var(--muted)}
 .offer strong{display:block;color:var(--ink);font-size:14.5px}
+.offer a{color:var(--accent-ink);font-weight:600;white-space:nowrap}
 .follow{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:14px;margin:4px 0 0}
 .consent{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--ink2);cursor:pointer}
 .consent input{width:16px;height:16px;margin:2px 0 0;accent-color:var(--accent);flex:none}
@@ -258,9 +259,9 @@ textarea#lt{min-height:420px;font-size:14.5px;line-height:1.6;resize:vertical;pa
         <button class="btn" type="button" id="draft"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 3.5h11v9h-11z" stroke="currentColor" stroke-width="1.5"/><path d="m3 4 5 4 5-4" stroke="currentColor" stroke-width="1.5"/></svg>Draft a letter to my landlord</button>
         <span class="note" id="ctanote"></span>
       </div>
-      <div class="offer" id="offer" hidden>
-        <div><strong>The full report</strong>Month-by-month costs, the rates and method, and every source, in one document you can print and attach to your letter.</div>
-        <button class="btn ghost" type="button" id="buy">Get the report · <span id="price"></span></button>
+      <div class="offer" id="offer">
+        <div><strong>The full report</strong>Month-by-month costs, the rates and method, and every source, in one document you can print and attach to your letter. <a href="/report.html?sample=1" target="_blank" rel="noopener">See a sample report</a></div>
+        <button class="btn ghost" type="button" id="buy" hidden>Get the report · <span id="price"></span></button>
         <span class="note" id="buynote" role="status"></span>
       </div>
       <p class="note">A gap is a reason to ask, not proof of an overcharge. Usage varies from home to home, so we show a range and ask your landlord to explain the fee.</p>
@@ -596,11 +597,13 @@ $("fu").addEventListener("submit", function(ev){
     .then(function(){ $("fs").disabled = false; });
 });
 
-// ---- The paid report. The offer only appears when the server says purchases are switched on. ----
+// ---- The paid report. Anyone can open the sample; the buy button appears only when the server says
+// purchases are switched on. ----
 if(typeof fetch === "function"){
   fetch("/api/report-config").then(function(res){ return res.ok ? res.json() : null; }).then(function(c){
-    if(!c || !c.enabled) return;
-    $("price").textContent = c.price; $("offer").hidden = false;
+    if(!c) return;
+    if(!c.enabled){ $("buynote").textContent = "Not on sale yet."; return; }
+    $("price").textContent = c.price; $("buy").hidden = false;
     if(c.testMode) $("buynote").textContent = "Test mode. No real charge.";
   }).catch(function(){});
 }

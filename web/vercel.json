@@ -15,6 +15,10 @@
       "destination": "/api/report_config"
     },
     {
+      "source": "/api/sample-report",
+      "destination": "/api/sample_report"
+    },
+    {
       "source": "/api/follow-up",
       "destination": "https://kilowatch-api.vercel.app/api/followups"
     }

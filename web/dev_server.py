@@ -33,7 +33,8 @@ from nyc_bill_check import payments  # noqa: E402
 from nyc_bill_check.vercel_http import json_body, respond, send_json  # noqa: E402
 
 ROUTES = {"/api/fee-check": "fee_check", "/api/fee_check": "fee_check", "/api/checkout": "checkout",
-          "/api/report": "report", "/api/report-config": "report_config", "/api/report_config": "report_config"}
+          "/api/report": "report", "/api/report-config": "report_config", "/api/report_config": "report_config",
+          "/api/sample-report": "sample_report", "/api/sample_report": "sample_report"}
 
 
 def _load(name: str):

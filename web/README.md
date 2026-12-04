@@ -110,6 +110,11 @@ A printable report for one fee check: the figures the letter states, the itemise
 similar home's cost month by month, the rates and assumptions, the method, and every source
 (`nyc_bill_check/report.py`, shown by `public/report.html`).
 
+Anyone can open a sample at `/report.html?sample=1`, linked from the page as "See a sample report".
+It is a complete report for the page's example home, marked as a sample on screen and in print.
+`/api/sample-report` ignores its query string, so the sample cannot be steered to someone's own
+inputs.
+
 It is sold through Stripe Checkout and the paywall is enforced on the server:
 
 1. "Get the report" posts the inputs to `/api/checkout`, which creates a Checkout Session and sends
@@ -131,7 +136,8 @@ then redeploy:
 | `REPORT_CURRENCY` | Optional, default `usd`. |
 | `SITE_URL` | Optional. The site's public address, if it should not be taken from the request. |
 
-Until both of the first two are set, the page hides the report offer and the endpoints answer 503.
+Until both of the first two are set, the page shows the offer with the sample link and "Not on sale
+yet." in place of the buy button, and the purchase endpoints answer 503.
 In test mode the page says "Test mode. No real charge." and Stripe's test cards work.
 
 ## The monthly bill check
@@ -181,7 +187,7 @@ Gaps under 10% are reported as "about the same", since real homes vary widely.
 
 ```
 public/                        the static site: index.html, report.html, icons, web manifest
-api/                           Vercel Python functions: fee_check, report_config, checkout, report
+api/                           Vercel Python functions: fee_check, sample_report, report_config, checkout, report
 dev_server.py                  local server: the site plus the API
 nyc_bill_check/
   engine.py                    monthly bill comparison and the shared usage model
