@@ -427,10 +427,10 @@ struct FeeCheckView: View {
         VStack(spacing: 16) {
             howCard("18,496", "Built on public data",
                     "Usage for each kind of home comes from the U.S. Energy Information Administration's 2020 survey of 18,496 homes, adjusted for New York's climate and priced at Con Edison and National Grid 2025 rates.")
-            howCard("+5%", "Tested on real apartments",
-                    "Against 182 New York apartment renters with utility-billed usage, our typical-home estimate ran about 5% high. When we flag a fee, it's not because we lowballed the comparison.")
-            howCard("1 in 5", "Homes vary",
-                    "Only about 1 in 5 single homes lands within 10% of the estimate, because people use energy differently. So we show the range where most similar homes fall.")
+            howCard("182", "Checked against real apartments",
+                    "We tested the estimate against 182 New York apartment renters who pay their own utility bills. It came out slightly above what they really use, so a flagged fee is not the result of a lowballed comparison. The range we show is where the middle half of those homes landed.")
+            howCard("12", "Every figure has a source",
+                    "Each usage figure and rate traces to one of 12 public sources, including the EIA, Con Edison, National Grid, the New York State Department of Public Service and the National Weather Service.")
         }
     }
 
