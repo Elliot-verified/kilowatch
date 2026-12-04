@@ -1,7 +1,8 @@
 """Vercel Python function: GET /api/sample-report.
 
-A complete report for a fixed example home, free to view. It ignores any query string, so it
-cannot be used to get a report for someone's own inputs without paying.
+A report for a fixed example home, free to view, with part of it withheld (the page blurs
+those sections). It ignores any query string, so it cannot be used to get a report for
+someone's own inputs without paying.
 """
 import sys
 from http.server import BaseHTTPRequestHandler

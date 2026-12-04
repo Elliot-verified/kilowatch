@@ -181,9 +181,40 @@ def build_report(fee: Fee, home: Home, data: Baselines | None = None, today: dat
     }
 
 
+#: How much of the sample is shown in full. The rest is withheld, and the page blurs placeholders.
+SAMPLE_VISIBLE_MONTHS = 3
+SAMPLE_VISIBLE_METHOD_STEPS = 2
+
+
+def sample_view(report: dict) -> dict:
+    """The free sample of a report: the summary, the letter's figures, the itemised cost and the
+    sources in full; most of the month-by-month table, the rates and assumptions, and the later
+    method steps withheld.
+
+    Withheld values are removed here, on the server, not just hidden by the page. ``locked`` says
+    how much was held back so the page can show blurred placeholders of the right size.
+    """
+    months = [m if i < SAMPLE_VISIBLE_MONTHS else {"month": m["month"], "locked": True}
+              for i, m in enumerate(report["months"])]
+    sample = dict(report)
+    sample.update(
+        months=months,
+        rates=[],
+        assumptions=[],
+        method=report["method"][:SAMPLE_VISIBLE_METHOD_STEPS],
+        locked={
+            "months": len(report["months"]) - SAMPLE_VISIBLE_MONTHS,
+            "rates": len(report["rates"]),
+            "assumptions": len(report["assumptions"]),
+            "methodSteps": len(report["method"]) - SAMPLE_VISIBLE_METHOD_STEPS,
+        },
+    )
+    return sample
+
+
 def engine_version() -> str:
     from . import __version__
     return __version__
 
 
-__all__ = ["build_report", "monthly_costs", "METHOD", "CAVEAT", "ELECTRIC_LABELS", "GAS_LABELS", "engine"]
+__all__ = ["build_report", "sample_view", "monthly_costs", "METHOD", "CAVEAT", "ELECTRIC_LABELS", "GAS_LABELS", "engine"]

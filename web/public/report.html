@@ -70,6 +70,11 @@ td.basis{white-space:normal;text-align:left;font-size:13px;color:var(--muted);mi
 .pill.s{color:var(--accent);background:var(--accent-soft)}
 .sample{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:18px;border-style:dashed;box-shadow:none;color:var(--ink2)}
 .sample strong{color:var(--ink)}
+/* Sample only: withheld sections. The values under the blur are placeholders, not the real figures. */
+.blur{filter:blur(5px);user-select:none;-webkit-user-select:none;pointer-events:none}
+.locknote{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:8px 12px;margin:12px 0;text-align:left;white-space:normal}
+.locknote svg{width:14px;height:14px;flex:none}
+td.lockcell{padding:0;border-bottom:0;white-space:normal}
 @media (max-width:560px){.card{padding:18px}.nums{gap:8px}.num{padding:10px 11px}}
 @media print{
   :root{--bg:#fff;--surface:#fff;--ink:#000;--ink2:#222;--muted:#555;--line:#ccc;--soft:#f3f3f3;--shadow:none;color-scheme:light}
@@ -109,6 +114,13 @@ function m2(x){ return "$" + Math.abs(x).toLocaleString("en-US",{minimumFraction
 function signed(x){ return (x < 0 ? "−" : "+") + m0(x); }
 function card(title){ var c = el("section","card"); if(title) c.appendChild(el("h2", null, title)); return c; }
 function list(tag, items){ var l = el(tag); items.forEach(function(t){ l.appendChild(el("li", null, t)); }); return l; }
+function lockNote(text){
+  var n = el("div","locknote"), ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+  svg.setAttribute("viewBox","0 0 16 16"); svg.setAttribute("fill","none"); svg.setAttribute("aria-hidden","true");
+  path.setAttribute("d","M4.5 7V5a3.5 3.5 0 0 1 7 0v2M3.5 7h9v6.5h-9z"); path.setAttribute("stroke","currentColor"); path.setAttribute("stroke-width","1.5"); path.setAttribute("stroke-linejoin","round");
+  svg.appendChild(path); n.appendChild(svg); n.appendChild(el("span", null, text)); return n;
+}
+function hidden(node){ node.classList.add("blur"); node.setAttribute("aria-hidden","true"); return node; }
 function table(head, rows){
   var wrap = el("div","tablewrap"), t = el("table"), tr = el("tr");
   head.forEach(function(h){ tr.appendChild(el("th", null, h)); });
@@ -116,7 +128,12 @@ function table(head, rows){
   var body = el("tbody");
   rows.forEach(function(r){
     var row = el("tr", r.cls || "");
-    r.cells.forEach(function(c){ var td = el("td", (c && c.cls) || "", (c && c.text != null) ? c.text : c); row.appendChild(td); });
+    if(r.note){ var cell = el("td","lockcell"); cell.colSpan = head.length; cell.appendChild(lockNote(r.note)); row.appendChild(cell); body.appendChild(row); return; }
+    r.cells.forEach(function(c){
+      var td = el("td", (c && c.cls) || "", (c && c.text != null) ? c.text : c);
+      if(c && c.blur){ td.classList.add("blur"); td.setAttribute("aria-hidden","true"); }
+      row.appendChild(td);
+    });
     body.appendChild(row);
   });
   t.appendChild(body); wrap.appendChild(t); return wrap;
@@ -134,7 +151,7 @@ function draw(r, testMode, sample){
     // Stays on the page when printed, so a sample cannot pass for someone's own report.
     var banner = el("section","card sample"), words = el("p");
     words.appendChild(el("strong", null, "This is a sample. "));
-    words.appendChild(document.createTextNode("It shows a full report for an example home. Yours is built from your own fee, home and month."));
+    words.appendChild(document.createTextNode("It shows a report for an example home, with some sections blurred. Yours is built from your own fee, home and month, with everything shown."));
     banner.appendChild(words);
     var go = el("a","btn noprint","Check my fee"); go.href = "/"; banner.appendChild(go);
     root.appendChild(banner);
@@ -183,10 +200,22 @@ function draw(r, testMode, sample){
   var mm = card("Month by month");
   var hasE = r.months.some(function(m){ return m.kwh > 0; }), hasG = r.months.some(function(m){ return m.therms > 0; });
   var headRow = ["Month"]; if(hasE) headRow.push("Electricity"); if(hasG) headRow.push("Gas"); headRow.push("Similar home", "The fee", "Difference");
-  var mrows = r.months.map(function(m){
-    var cells = [m.month]; if(hasE) cells.push(Math.round(m.kwh).toLocaleString("en-US") + " kWh"); if(hasG) cells.push(m.therms.toFixed(1) + " therms");
+  var L = r.locked || {}, mrows = [], noted = false;
+  r.months.forEach(function(m){
+    var cells = [m.month];
+    if(m.locked){
+      // Withheld in the sample: the server sends no figures for these months, so these are placeholders.
+      if(!noted){
+        var held = r.months.filter(function(x){ return x.locked; });
+        mrows.push({note: held[0].month + " to " + held[held.length-1].month + " are in the full report."}); noted = true;
+      }
+      if(hasE) cells.push({text:"000 kWh", blur:true}); if(hasG) cells.push({text:"00.0 therms", blur:true});
+      cells.push({text:"$000.00", blur:true}, {text:"$000.00", blur:true}, {text:"+$00", blur:true});
+      mrows.push({cells: cells}); return;
+    }
+    if(hasE) cells.push(Math.round(m.kwh).toLocaleString("en-US") + " kWh"); if(hasG) cells.push(m.therms.toFixed(1) + " therms");
     cells.push(m2(m.typical), m2(m.fee), signed(m.difference));
-    return {cls: m.month === mn ? "sel" : "", cells: cells};
+    mrows.push({cls: m.month === mn ? "sel" : "", cells: cells});
   });
   var tot = ["Whole year"]; if(hasE) tot.push(""); if(hasG) tot.push(""); tot.push(m2(r.year.typical), m2(r.year.fee), signed(r.year.difference));
   mrows.push({cls:"tot", cells: tot});
@@ -196,15 +225,29 @@ function draw(r, testMode, sample){
 
   // Rates and assumptions
   var ra = card("Rates and assumptions");
-  ra.appendChild(table(["Utility", "Fixed charge", "Price", "Basis"], r.rates.map(function(x){
-    return {cells:[x.utility + " (" + x.fuel + ")", m2(x.fixed) + " a month", "$" + x.rate.toFixed(4) + " per " + x.unit, {cls:"basis", text:x.basis}]};
-  })));
-  var as = list("ul", r.assumptions); as.style.marginTop = "14px"; ra.appendChild(as);
+  if(L.rates){
+    ra.appendChild(lockNote("The rates used, where each one comes from, and the assumptions about the home are in the full report."));
+    var fillerRates = []; for(var k = 0; k < L.rates; k++) fillerRates.push({cells:["Utility (fuel)", "$00.00 a month", "$0.0000 per unit", {cls:"basis", text:"How this rate was worked out from the utility's published average bills."}]});
+    ra.appendChild(hidden(table(["Utility", "Fixed charge", "Price", "Basis"], fillerRates)));
+    var fillerAs = []; for(var j = 0; j < (L.assumptions || 0); j++) fillerAs.push(["Floor area used for the similar home.", "Household size used.", "Whether air conditioning is counted.", "How close counts as about typical.", "How the range of similar homes is set."][j % 5]);
+    var fa = hidden(list("ul", fillerAs)); fa.style.marginTop = "14px"; ra.appendChild(fa);
+  } else {
+    ra.appendChild(table(["Utility", "Fixed charge", "Price", "Basis"], r.rates.map(function(x){
+      return {cells:[x.utility + " (" + x.fuel + ")", m2(x.fixed) + " a month", "$" + x.rate.toFixed(4) + " per " + x.unit, {cls:"basis", text:x.basis}]};
+    })));
+    var as = list("ul", r.assumptions); as.style.marginTop = "14px"; ra.appendChild(as);
+  }
   root.appendChild(ra);
 
   // Method
   var me = card("How this was calculated");
   me.appendChild(list("ol", r.method));
+  if(L.methodSteps){
+    var from = r.method.length + 1, to = r.method.length + L.methodSteps;
+    me.appendChild(lockNote("Steps " + from + " to " + to + " are in the full report."));
+    var fillerSteps = []; for(var q = 0; q < L.methodSteps; q++) fillerSteps.push("A further step of the method, explained in a sentence or two of plain English with the figures it uses.");
+    var more = hidden(list("ol", fillerSteps)); more.start = from; me.appendChild(more);
+  }
   root.appendChild(me);
 
   // Sources

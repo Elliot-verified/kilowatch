@@ -9,7 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from nyc_bill_check.web import fee_check_response, sample_report_response
+from nyc_bill_check.report import build_report
+from nyc_bill_check.web import (SAMPLE_QUERY, fee_check_response, parse_inputs, query_to_params,
+                                sample_report_response)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -114,14 +116,36 @@ def test_vercelignore_keeps_what_the_function_needs():
         assert (ROOT.parent / pattern.rstrip("/")).exists(), f"{pattern} matches nothing"
 
 
-def test_sample_report_is_a_full_report_for_the_fixed_example():
+def test_sample_report_shows_part_and_withholds_the_rest():
     status, body = sample_report_response()
     assert status == 200 and body["ok"] and body["sample"] is True
     report = body["report"]
+    # Shown in full: the summary, the letter's figures, the itemised cost, the sources.
     assert report["fee"] == 155 and report["month"] == 0 and report["verdict"] == "well_above"
     assert report["typical"] == pytest.approx(112.8935, abs=1e-4)
-    assert len(report["months"]) == 12 and len(report["sources"]) == 12 and report["letterPoints"]
-    json.dumps(body)
+    assert report["letterPoints"] and len(report["sources"]) == 12
+    assert sum(row["cost"] for row in report["lines"]) == pytest.approx(report["typical"])
+    # Withheld: nine months of figures, the rates and assumptions, the later method steps.
+    months = report["months"]
+    assert [m["month"] for m in months[:3]] == ["January", "February", "March"]
+    assert all("typical" in m and "kwh" in m for m in months[:3])
+    assert len(months) == 12 and all(m == {"month": m["month"], "locked": True} for m in months[3:])
+    assert report["rates"] == [] and report["assumptions"] == [] and len(report["method"]) == 2
+    assert report["locked"] == {"months": 9, "rates": 1, "assumptions": 5, "methodSteps": 6}
+    # None of the withheld text or numbers appears anywhere in the response.
+    text = json.dumps(body)
+    full = build_report(*parse_inputs(query_to_params(SAMPLE_QUERY)))
+    for hidden_month in full["months"][3:]:
+        assert f"{hidden_month['typical']}" not in text
+    assert full["rates"][0]["basis"] not in text
+    assert all(step not in text for step in full["method"][2:])
+    assert all(line not in text for line in full["assumptions"])
+
+
+def test_paid_report_is_never_blurred():
+    full = build_report(*parse_inputs(query_to_params(SAMPLE_QUERY)))
+    assert "locked" not in full and len(full["method"]) == 8 and full["rates"] and full["assumptions"]
+    assert all("typical" in m for m in full["months"])
 
 
 def test_sample_report_cannot_be_steered_to_other_inputs(server):

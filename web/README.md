@@ -111,9 +111,11 @@ similar home's cost month by month, the rates and assumptions, the method, and e
 (`nyc_bill_check/report.py`, shown by `public/report.html`).
 
 Anyone can open a sample at `/report.html?sample=1`, linked from the page as "See a sample report".
-It is a complete report for the page's example home, marked as a sample on screen and in print.
-`/api/sample-report` ignores its query string, so the sample cannot be steered to someone's own
-inputs.
+It is a report for the page's example home, marked as a sample on screen and in print, with part of
+it blurred: nine of the twelve months, the rates and assumptions, and the later method steps. Those
+values are withheld by the server (`sample_view` in `report.py`), so what sits under the blur is
+placeholder text. `/api/sample-report` ignores its query string, so the sample cannot be steered to
+someone's own inputs.
 
 It is sold through Stripe Checkout and the paywall is enforced on the server:
 

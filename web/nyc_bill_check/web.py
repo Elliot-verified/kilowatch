@@ -32,7 +32,7 @@ from . import __version__
 from .engine import Baselines, Home
 from .fee import VERDICT_TITLES, Fee, check_fee
 from .payments import PaymentConfig, PaymentError, create_checkout, paid_inputs
-from .report import build_report
+from .report import build_report, sample_view
 
 _TRUE = {"1", "true", "yes", "on"}
 _FALSE = {"0", "false", "no", "off", ""}
@@ -153,13 +153,13 @@ SAMPLE_QUERY = "fee=155&electricity=1&borough=manhattan&type=apt5&bedrooms=1&peo
 
 
 def sample_report_response(data: Baselines | None = None) -> tuple[int, dict]:
-    """A complete report for the fixed example home, free to view.
+    """The free sample: a report for the fixed example home, with part of it withheld.
 
     It takes no inputs on purpose: the sample shows what a report contains without being a way
-    to get one's own report without paying.
+    to get one's own report without paying. ``sample_view`` removes the sections the page blurs.
     """
     fee, home = parse_inputs(query_to_params(SAMPLE_QUERY))
-    return 200, {"ok": True, "sample": True, "report": build_report(fee, home, data or _baselines())}
+    return 200, {"ok": True, "sample": True, "report": sample_view(build_report(fee, home, data or _baselines()))}
 
 
 # --------------------------------------------------------------------------- paid report
