@@ -84,3 +84,16 @@ def test_deployed_handler_over_http(server):
     assert error.value.code == 400
     assert error.value.headers["Cache-Control"] == "no-store"
     assert "monthly fee" in json.loads(error.value.read())["error"]
+
+
+def test_vercelignore_keeps_what_the_function_needs():
+    """Unanchored ignore patterns match at any depth; one once dropped the engine's database."""
+    patterns = [line.strip() for line in (ROOT / ".vercelignore").read_text().splitlines()
+                if line.strip() and not line.startswith("#")]
+    assert patterns and all(p.startswith("/") for p in patterns), "anchor every pattern with a leading slash"
+    needed = ["/api/fee_check.py", "/nyc_bill_check/engine.py", "/nyc_bill_check/data/nyc_energy_baselines.sqlite",
+              "/public/index.html", "/vercel.json"]
+    for path in needed:
+        assert (ROOT / path.lstrip("/")).exists(), path
+        for pattern in patterns:
+            assert not (path == pattern or path.startswith(pattern.rstrip("/") + "/")), (pattern, path)

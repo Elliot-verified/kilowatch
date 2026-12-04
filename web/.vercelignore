@@ -1,10 +1,12 @@
 # The deployed function needs only api/, nyc_bill_check/ and public/.
-app.py
-.streamlit
-build
-tests
-data
-dev_server.py
-pyproject.toml
-requirements-app.txt
-README.md
+# Every pattern is anchored with a leading slash. An unanchored "data" would also
+# match nyc_bill_check/data/ and drop the engine's database from the deployment.
+/app.py
+/.streamlit
+/build
+/tests
+/data
+/dev_server.py
+/pyproject.toml
+/requirements-app.txt
+/README.md

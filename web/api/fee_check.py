@@ -6,6 +6,7 @@ deployment clears that cache.
 """
 import json
 import sys
+import traceback
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -32,6 +33,7 @@ class handler(BaseHTTPRequestHandler):
         try:
             status, payload = fee_check_response({k: v[-1] for k, v in query.items()})
         except Exception:  # an engine bug should be a clean 500, not a stack trace in the response
+            traceback.print_exc()  # goes to the function's logs
             status, payload = 500, {"ok": False, "error": "The engine could not run this check."}
         self._send(status, payload)
 
