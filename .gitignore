@@ -3,7 +3,7 @@
 *.xcodeproj/project.xcworkspace/xcuserdata/
 *.xcworkspace/xcuserdata/
 DerivedData/
-build/
+/build/
 *.xcresult
 .DS_Store
 .swiftpm/

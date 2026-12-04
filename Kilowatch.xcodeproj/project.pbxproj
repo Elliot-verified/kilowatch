@@ -17,20 +17,25 @@
 		18709EB19CA58CE284FA3456 /* BillDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32F524374EE8D7628679F508 /* BillDetailView.swift */; };
 		1A707ECCA8C593253379A517 /* GreenButtonXMLParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7177941BA8C23A49ED7F7227 /* GreenButtonXMLParser.swift */; };
 		38974F46782A8363927902FD /* BillExplainerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 673389571FA14BB6195A9701 /* BillExplainerTests.swift */; };
+		3A3208C3F5DA270B96BD1170 /* FeeCheckModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA4E9238DD88D837F549203B /* FeeCheckModelTests.swift */; };
 		3F38920BE2747D54E648D743 /* Formatters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 096CB21F07AA6CDB8F1787B4 /* Formatters.swift */; };
 		43A940CAD4277875C5DC287A /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD706A38A80620985DBBD112 /* DashboardView.swift */; };
 		4B968206DB76981513087F94 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D560D63A7970FDA51F61395 /* SettingsView.swift */; };
 		61B8974EAC19A1833FBCE01E /* Bill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A22043AC7C296C146FA03F8 /* Bill.swift */; };
 		63965D67F30DFD3A776AEDD2 /* ImportedUtilityDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2017D45B303C27EEFA72904 /* ImportedUtilityDataProvider.swift */; };
+		66E2FE4703BE14D1CA22CD8B /* FeeCheckModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69CFCD8D56693AC3B70654C0 /* FeeCheckModel.swift */; };
 		864D845DAA3FF3438677237C /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE6BC0AF55637449A5F2AD88 /* AppModel.swift */; };
 		88CCB65E02EFCE72F94871BD /* ComparisonService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17EBB47E628281D42CC3E3D /* ComparisonService.swift */; };
 		8BAEB15558E58823341F3E06 /* UtilityDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA056EF2FB8C1622BDCBE0A7 /* UtilityDataProvider.swift */; };
 		920156AB55E6ABED4B740380 /* BillsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CFEDAA16FCAC08618D35A57 /* BillsListView.swift */; };
 		93D203C5DC2AA05CE3982EA0 /* ConnectAccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DAD7B78669F682A1457D62F /* ConnectAccountView.swift */; };
+		95F2A42012059FF8C2C6A8F7 /* FeeCheckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F12B79F2850940F9CF82DD3 /* FeeCheckView.swift */; };
 		9872B476DB63EA4569DDA28B /* Insight.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1115F019B83691C679F119 /* Insight.swift */; };
 		A00CE504A8E806453FD3A032 /* GreenButtonParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAFDA9A7B610AA6576DFAD63 /* GreenButtonParserTests.swift */; };
 		D61914F58C41196C1B2EBEAB /* UtilityAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42FFF6B186116E9E4815A882 /* UtilityAccount.swift */; };
 		DAA56F766181D8CFC03E6DCC /* RemoteComparisonTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E89DD0676210977880EEF09 /* RemoteComparisonTests.swift */; };
+		DCDDD42A54C32ED01C3C3760 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A475D0BA723BDE8A2AD4EC35 /* Theme.swift */; };
+		E240E9B2C0654EA8F9A61F87 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D1998C5FCF08B74A93683358 /* Assets.xcassets */; };
 		F3426059E2A2F31DAB21BAF6 /* Comparison.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCCC867299F1AB1F3465595B /* Comparison.swift */; };
 		F4A64392E117874405B4821D /* BillBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBE0000E21C7A909CBA83F81 /* BillBuilder.swift */; };
 		FC522383EA3C09E2A4592F52 /* UsageInterval.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA97A771B98912C6B264077B /* UsageInterval.swift */; };
@@ -54,12 +59,14 @@
 		096CB21F07AA6CDB8F1787B4 /* Formatters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Formatters.swift; sourceTree = "<group>"; };
 		1F065BA4366AB18070437019 /* KilowatchTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KilowatchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2DAD7B78669F682A1457D62F /* ConnectAccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectAccountView.swift; sourceTree = "<group>"; };
+		2F12B79F2850940F9CF82DD3 /* FeeCheckView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeeCheckView.swift; sourceTree = "<group>"; };
 		32F524374EE8D7628679F508 /* BillDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BillDetailView.swift; sourceTree = "<group>"; };
 		42FFF6B186116E9E4815A882 /* UtilityAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UtilityAccount.swift; sourceTree = "<group>"; };
 		46ADEF9DAD615504569853C2 /* Kilowatch.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Kilowatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4A779E9CC265E3C431B4F8A4 /* ConEdRateModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConEdRateModel.swift; sourceTree = "<group>"; };
 		5D560D63A7970FDA51F61395 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		673389571FA14BB6195A9701 /* BillExplainerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BillExplainerTests.swift; sourceTree = "<group>"; };
+		69CFCD8D56693AC3B70654C0 /* FeeCheckModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeeCheckModel.swift; sourceTree = "<group>"; };
 		6E55E525E17F6D532F08FD51 /* RemoteComparisonService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteComparisonService.swift; sourceTree = "<group>"; };
 		7177941BA8C23A49ED7F7227 /* GreenButtonXMLParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GreenButtonXMLParser.swift; sourceTree = "<group>"; };
 		7455BC299E2C4851E77C23E8 /* ImportStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportStore.swift; sourceTree = "<group>"; };
@@ -68,10 +75,12 @@
 		8D493522FDF7658AC7189C58 /* SampleData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleData.swift; sourceTree = "<group>"; };
 		8E89DD0676210977880EEF09 /* RemoteComparisonTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteComparisonTests.swift; sourceTree = "<group>"; };
 		A17EBB47E628281D42CC3E3D /* ComparisonService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComparisonService.swift; sourceTree = "<group>"; };
+		A475D0BA723BDE8A2AD4EC35 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		B81BF90505464ED693753DED /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		BCCC867299F1AB1F3465595B /* Comparison.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Comparison.swift; sourceTree = "<group>"; };
 		BD706A38A80620985DBBD112 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		CA056EF2FB8C1622BDCBE0A7 /* UtilityDataProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UtilityDataProvider.swift; sourceTree = "<group>"; };
+		D1998C5FCF08B74A93683358 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D2017D45B303C27EEFA72904 /* ImportedUtilityDataProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportedUtilityDataProvider.swift; sourceTree = "<group>"; };
 		DBE0000E21C7A909CBA83F81 /* BillBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BillBuilder.swift; sourceTree = "<group>"; };
 		E9621864F41B25E503819F73 /* GreenButtonCSVParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GreenButtonCSVParser.swift; sourceTree = "<group>"; };
@@ -80,6 +89,7 @@
 		ED1115F019B83691C679F119 /* Insight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Insight.swift; sourceTree = "<group>"; };
 		F22F4D2E9B29A0409D255645 /* GreenButtonImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GreenButtonImport.swift; sourceTree = "<group>"; };
 		F738AAB6B6211BD8AFC5040E /* KilowatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KilowatchApp.swift; sourceTree = "<group>"; };
+		FA4E9238DD88D837F549203B /* FeeCheckModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeeCheckModelTests.swift; sourceTree = "<group>"; };
 		FE6BC0AF55637449A5F2AD88 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -90,6 +100,7 @@
 				BF0853F40EE99B0EAE14C3F4 /* Bills */,
 				CE9AE1F9055B466FC169CCFD /* Compare */,
 				1FB143B1303299D4598735CF /* Dashboard */,
+				BA829962F2DCDDAED4FCECB0 /* FeeCheck */,
 				54B03C2AE93BEC0A75CA7BB4 /* Onboarding */,
 				55F2AC9E7334A65C707E71E0 /* Settings */,
 			);
@@ -101,6 +112,7 @@
 			children = (
 				096CB21F07AA6CDB8F1787B4 /* Formatters.swift */,
 				8D493522FDF7658AC7189C58 /* SampleData.swift */,
+				A475D0BA723BDE8A2AD4EC35 /* Theme.swift */,
 			);
 			path = Support;
 			sourceTree = "<group>";
@@ -194,6 +206,15 @@
 			path = Models;
 			sourceTree = "<group>";
 		};
+		BA829962F2DCDDAED4FCECB0 /* FeeCheck */ = {
+			isa = PBXGroup;
+			children = (
+				69CFCD8D56693AC3B70654C0 /* FeeCheckModel.swift */,
+				2F12B79F2850940F9CF82DD3 /* FeeCheckView.swift */,
+			);
+			path = FeeCheck;
+			sourceTree = "<group>";
+		};
 		BF0853F40EE99B0EAE14C3F4 /* Bills */ = {
 			isa = PBXGroup;
 			children = (
@@ -214,6 +235,7 @@
 		D08039A66FF9493E357E6777 /* Kilowatch */ = {
 			isa = PBXGroup;
 			children = (
+				D1998C5FCF08B74A93683358 /* Assets.xcassets */,
 				B81BF90505464ED693753DED /* Info.plist */,
 				0CF352D07E5347FDC7E6C7A0 /* App */,
 				0B97136D8CF5E53F138763F4 /* Features */,
@@ -228,6 +250,7 @@
 			isa = PBXGroup;
 			children = (
 				673389571FA14BB6195A9701 /* BillExplainerTests.swift */,
+				FA4E9238DD88D837F549203B /* FeeCheckModelTests.swift */,
 				EAFDA9A7B610AA6576DFAD63 /* GreenButtonParserTests.swift */,
 				8E89DD0676210977880EEF09 /* RemoteComparisonTests.swift */,
 			);
@@ -242,6 +265,7 @@
 			buildConfigurationList = 92DCFDCD424F7AC4BCCD2329 /* Build configuration list for PBXNativeTarget "Kilowatch" */;
 			buildPhases = (
 				6F8A13C613ECB6DC6B162624 /* Sources */,
+				5FF73F7707143437BE458369 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -301,6 +325,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		5FF73F7707143437BE458369 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E240E9B2C0654EA8F9A61F87 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		6F8A13C613ECB6DC6B162624 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -317,6 +352,8 @@
 				0E95544DD4144153AA498E3B /* ConEdRateModel.swift in Sources */,
 				93D203C5DC2AA05CE3982EA0 /* ConnectAccountView.swift in Sources */,
 				43A940CAD4277875C5DC287A /* DashboardView.swift in Sources */,
+				66E2FE4703BE14D1CA22CD8B /* FeeCheckModel.swift in Sources */,
+				95F2A42012059FF8C2C6A8F7 /* FeeCheckView.swift in Sources */,
 				3F38920BE2747D54E648D743 /* Formatters.swift in Sources */,
 				FE415363D993A65B4F24CC11 /* GreenButtonCSVParser.swift in Sources */,
 				09D39A802B669EA1E071E60F /* GreenButtonImport.swift in Sources */,
@@ -329,6 +366,7 @@
 				FF80BD186F7EC84CD2834825 /* RootView.swift in Sources */,
 				04494FF648975A3B278F2F72 /* SampleData.swift in Sources */,
 				4B968206DB76981513087F94 /* SettingsView.swift in Sources */,
+				DCDDD42A54C32ED01C3C3760 /* Theme.swift in Sources */,
 				FC522383EA3C09E2A4592F52 /* UsageInterval.swift in Sources */,
 				D61914F58C41196C1B2EBEAB /* UtilityAccount.swift in Sources */,
 				8BAEB15558E58823341F3E06 /* UtilityDataProvider.swift in Sources */,
@@ -340,6 +378,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				38974F46782A8363927902FD /* BillExplainerTests.swift in Sources */,
+				3A3208C3F5DA270B96BD1170 /* FeeCheckModelTests.swift in Sources */,
 				A00CE504A8E806453FD3A032 /* GreenButtonParserTests.swift in Sources */,
 				DAA56F766181D8CFC03E6DCC /* RemoteComparisonTests.swift in Sources */,
 			);

@@ -14,9 +14,7 @@ struct ConnectAccountView: View {
         ScrollView {
             VStack(spacing: 24) {
                 VStack(spacing: 8) {
-                    Image(systemName: "bolt.circle.fill")
-                        .font(.system(size: 64))
-                        .foregroundStyle(.yellow)
+                    BrandMark(size: 64)
                         .padding(.top, 32)
                     Text("Kilowatch")
                         .font(.largeTitle.bold())
