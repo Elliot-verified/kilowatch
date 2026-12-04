@@ -1,0 +1,186 @@
+# Kilowatch Fee Check
+
+Is a flat energy fee fair? This folder is the hosted web app and the Python engine behind it.
+
+- **Web app:** `public/index.html`. One static page, no framework, no build step.
+- **Engine:** `nyc_bill_check/`, pure Python (standard library only). It is Team 107's NYC bill-check
+  engine with a flat-fee check added in `nyc_bill_check/fee.py`.
+- **API:** `api/fee_check.py`, a Vercel Python function at `/api/fee-check`.
+- **Data:** `nyc_bill_check/data/nyc_energy_baselines.sqlite`. The engine reads every number from this
+  database. `data/nyc_energy_baselines.xlsx` is the same model as an Excel workbook.
+
+## How the page and the engine fit together
+
+The page draws at once from a small built-in copy of the model, so it never waits on the network.
+It then asks the Python engine for the same inputs and redraws from the engine's answer. The engine
+is the source of truth. `tests/test_page_parity.py` runs the page's JavaScript against the engine on
+300 input combinations, so the redraw never changes what you see. If the engine can't be reached,
+the built-in estimate stays on screen and the page says so.
+
+## Run it locally
+
+```bash
+python dev_server.py          # http://localhost:4173, the page plus the API
+```
+
+## Check a fee from the command line
+
+```bash
+python -m nyc_bill_check fee --amount 155 --electricity --ac --bedrooms 1 --people 2 --borough manhattan
+python -m nyc_bill_check fee --amount 320 --electricity --cooking-gas --heat --hot-water --ac \
+    --home apt24 --borough brooklyn --bedrooms 2 --people 3
+python -m nyc_bill_check fee --help
+```
+
+## Check a fee from Python
+
+```python
+from nyc_bill_check import Fee, Home, check_fee
+
+result = check_fee(Fee(amount=155, electricity=True, bedrooms=1), Home("apt5", "manhattan", people=2))
+print(result.verdict, round(result.difference))      # well_above 42
+print(result.summary())
+```
+
+`check_fee` returns a `FeeCheck` with `typical`, `low`, `high`, `difference`, `percent_difference`,
+`annual_gap`, `verdict`, `lines` (the itemised typical cost) and `peer_description`. Unusable input
+raises `ValueError` with a plain-English message.
+
+## The API
+
+```
+GET /api/fee-check?fee=155&electricity=1&bedrooms=1&people=2&borough=manhattan&type=apt5&ac=1
+```
+
+Parameters: `fee` (required), `electricity`, `cooking_gas`, `heat`, `hot_water`, `ac` (1 or 0),
+`heat_fuel` and `water_fuel` (`gas` or `electric`), `borough`, `type` (`apt5`, `apt24`, `sfa`, `sfd`),
+`bedrooms` (0 to 3), `sqft`, `people`, `gas_company` (`coned` or `ngrid`). The response is JSON with
+`result` (the numbers the page draws), `lines`, `peer` and `engine`. Bad input returns 400 with an
+`error` message. Answers depend only on the query string and are cached at the edge for a day.
+
+## How the fee check works
+
+1. **Similar home.** Annual electricity and gas come from the bill engine below: EIA RECS 2020 end
+   uses for the home type, NYC climate, scaled for floor area and household size. If the tenant
+   doesn't know their floor area, the typical size for their bedroom count is used.
+2. **What the fee covers.** Only those services are kept: electricity, cooking gas, heat, hot water.
+   Heat and hot water count as gas or electric, whichever the building uses.
+3. **A flat fee is flat.** It is compared with the yearly average month, not one season.
+4. **Price.** Each utility's fixed charge plus its price per unit, at 2025 rates.
+5. **Range.** Homes vary, so the page shows where the middle half of similar homes fall. The range
+   scales electricity use by the 25th and 75th percentiles of real New York apartments around the
+   model. There is no measured spread for gas yet, so a gas-only fee has no range.
+6. **Verdict.** Within 10% of typical is "about typical". Higher but inside the range is "above
+   typical". Beyond the range is "well above typical".
+
+The range percentiles and the floor area by bedroom count come from Team 107's backtest on RECS 2020
+household microdata. They are stored in the database (`fee_spread_p25`, `fee_spread_p75`,
+`apartment_sqft_by_bedrooms`) but, unlike the rest of the inputs, cannot be re-derived from the
+published tables in `build/source_data.py`.
+
+## The monthly bill check
+
+The original engine compares one month's electric or gas bill with a similar home that month.
+
+```bash
+python -m nyc_bill_check electric --month 7 --amount 238.50 --usage 620 --home apt5 --borough manhattan --ac --people 2
+python -m nyc_bill_check gas --month 1 --amount 310 --usage 140 --home sfa --borough brooklyn --heat --hot-water --cooking
+```
+
+```python
+from nyc_bill_check import Bill, Home, compare_bill
+
+result = compare_bill(
+    Bill(kind="electric", month=7, amount=238.50, usage=620, air_conditioning=True),
+    Home(housing_type="apt5", borough="manhattan", people=2),
+)
+print(result.verdict, round(result.difference, 2))   # higher 33.61
+```
+
+It also has a Streamlit interface, kept for reference: `pip install -r requirements-app.txt` then
+`streamlit run app.py`.
+
+## How the calculation works
+
+1. **Starting point.** Annual energy for a typical home of the same type comes from EIA's 2020 Residential Energy Consumption Survey (RECS). It covers space heating, water heating, air conditioning, the refrigerator, and everything else.
+2. **What the bill covers.** Only the uses the bill pays for are kept. Most NYC renters' heat and hot water come from the building, so neither appears on their own bills.
+3. **NYC climate.** Heating and cooling are scaled to the RECS mixed-humid climate zone, which includes NYC. Electric main heat uses the RECS ratio for homes heated mainly by electricity.
+4. **Size and household.** If floor area or household size is given, each use is scaled as `use × (yours ÷ typical) ^ elasticity`, with the ratio kept between 0.25 and 4.
+5. **Seasons.** Annual use is spread across months:
+   - heating by Central Park heating degree days
+   - cooling by cooling degree days
+   - water heating with a mild winter bump
+   - everything else evenly
+6. **Price.** A bill is `fixed charge + price per unit × usage`, using 2025 NYC rates:
+   - electricity: Con Edison in every borough
+   - gas: Con Edison in Manhattan and the Bronx, National Grid in Brooklyn and Staten Island; Queens is split, so you choose
+
+   When you enter your usage, the similar home is priced at your own per-unit price. The dollar gap then reflects how much energy you use, not who supplies it.
+
+Gaps under 10% are reported as "about the same", since real homes vary widely.
+
+**Checks.** A typical NYC apartment in a large building comes out near 296 kWh a month. Con Edison's typical NYC customer uses 280. A gas-heated house comes out near 940 therms a year; both utilities' typical NYC heating customer uses about 1,000.
+
+## Project layout
+
+```
+public/                        the static site: index.html, icons, web manifest
+api/fee_check.py               Vercel Python function for /api/fee-check
+dev_server.py                  local server: the site plus the API
+nyc_bill_check/
+  engine.py                    monthly bill comparison and the shared usage model
+  fee.py                       flat-fee check
+  web.py                       query parameters in, JSON out (used by the API and the dev server)
+  cli.py, __main__.py          command line
+  data/nyc_energy_baselines.sqlite
+build/                         rebuilds the database from the source figures
+  source_data.py               every number used, with its source
+  parameters.py                derives model parameters
+  build_database.py            writes the SQLite database
+  build_xlsx.py                optional Excel version of the database (needs openpyxl)
+data/nyc_energy_baselines.xlsx the workbook edition of the model, cross-checked by the tests
+tests/                         pytest suite
+app.py, .streamlit/            the earlier Streamlit interface for the monthly bill check
+vercel.json, .vercelignore     hosting config
+```
+
+## Updating the data
+
+Edit `build/source_data.py` or the assumptions in `build/parameters.py`, then run:
+
+```bash
+cd build && python build_database.py
+```
+
+If a rate or constant changes, update the copy in `public/index.html` too. The tests fail until the
+page and the database agree.
+
+## Tests
+
+```bash
+pip install pytest openpyxl
+pytest
+```
+
+The suite covers the bill engine, the fee engine, the HTTP layer, page-to-engine parity (needs
+Node), and the workbook against the database (needs openpyxl). The Streamlit test is skipped unless
+Streamlit is installed.
+
+## Hosting
+
+Deployed on Vercel from this folder (project root `web`). `public/` is served as static files and
+`api/fee_check.py` runs as a Python function. Nothing needs installing: the engine uses only the
+standard library.
+
+## Limits
+
+- **Northeast end-use detail.** RECS publishes end-use breakdowns for the whole Northeast, not NYC alone. The NYC climate adjustment narrows this, but it isn't NYC-measured data.
+- **Rates are 2025 averages.** National Grid's typical bill is rebuilt from the increases in its 2024 rate order. The gas fixed charges ($30 Con Edison, $24.50 National Grid) are estimates. You can override both in the app or with `--fixed` / `--rate`.
+- **Not yet included.** NYC Open Data building benchmarking and NYSERDA's ZIP-code usage data.
+
+## Sources
+
+- EIA RECS 2020: [Table CE4.7](https://www.eia.gov/consumption/residential/data/2020/c&e/pdf/ce4.7.pdf), [Table CE1.2](https://www.eia.gov/consumption/residential/data/2020/c&e/pdf/ce1.2.pdf), [Table CE2.7](https://www.eia.gov/consumption/residential/data/2020/c&e/pdf/ce2.7.pdf)
+- Con Edison: [average monthly electric bills](https://www.coned.com/-/media/files/coned/documents/rates/electric/average-monthly-electric-bills.pdf), [average monthly gas bills](https://www.coned.com/-/media/files/coned/documents/rates/gas/average-monthly-gas-bills.pdf), [typical usage](https://www.coned.com/AboutRates)
+- National Grid NYC: [NYS DPS rate order, Aug 2024](https://dps.ny.gov/news/psc-dramatically-reduces-gas-utilities-rate-request), [Brownstoner coverage of the increases](https://www.brownstoner.com/brooklyn-life/national-grid-rate-hikes-september-2024/), [Rate Case 2023 NYC](https://www.nationalgridus.com/Rate-Case-2023-NYC), [KEDNY delivery charges](https://www.nationalgridus.com/media/pdfs/billing-payments/gas-rates/nym/kedny_gas_delivery_charges.pdf)
+- National Weather Service, Central Park: [heating degree days](https://www.weather.gov/media/okx/Climate/CentralPark/heatingdegdays.pdf), [monthly temperatures](https://www.weather.gov/media/okx/Climate/CentralPark/monthlyannualtemp.pdf)

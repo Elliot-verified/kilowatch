@@ -1,0 +1,10 @@
+# The deployed function needs only api/, nyc_bill_check/ and public/.
+app.py
+.streamlit
+build
+tests
+data
+dev_server.py
+pyproject.toml
+requirements-app.txt
+README.md

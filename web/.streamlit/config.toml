@@ -1,0 +1,26 @@
+[theme]
+font = "Public Sans:https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap, sans-serif"
+headingFont = "Archivo:https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&display=swap, sans-serif"
+codeFont = "IBM Plex Mono:https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap, monospace"
+headingFontWeights = [800, 700, 700, 600, 600, 600]
+baseRadius = "8px"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#1c5cab"
+backgroundColor = "#eef2f1"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#14211f"
+borderColor = "#d3dcd9"
+linkColor = "#1c5cab"
+
+[theme.dark]
+primaryColor = "#6da7ec"
+backgroundColor = "#0f1514"
+secondaryBackgroundColor = "#172120"
+textColor = "#eaf0ee"
+borderColor = "#2c3835"
+linkColor = "#6da7ec"
+
+[browser]
+gatherUsageStats = false

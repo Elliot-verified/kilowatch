@@ -1,0 +1,22 @@
+[project]
+name = "nyc-bill-check"
+version = "1.1.0"
+description = "Compare a New York City energy bill or flat energy fee with similar homes"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+app = ["streamlit>=1.66"]   # only for the Streamlit interface in app.py
+
+[project.scripts]
+nyc-bill-check = "nyc_bill_check.cli:main"
+
+[tool.setuptools]
+packages = ["nyc_bill_check"]
+
+[tool.setuptools.package-data]
+nyc_bill_check = ["data/*.sqlite"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

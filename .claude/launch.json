@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "kilowatch-web",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "web/dev_server.py",
+        "4173"
+      ],
+      "port": 4173
+    }
+  ]
+}

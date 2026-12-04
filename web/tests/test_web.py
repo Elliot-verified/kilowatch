@@ -1,0 +1,86 @@
+"""The HTTP layer: query parsing, error messages, and the deployed function's handler."""
+import importlib.util
+import json
+import threading
+import urllib.error
+import urllib.request
+from http.server import HTTPServer
+from pathlib import Path
+
+import pytest
+
+from nyc_bill_check.web import fee_check_response
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_default_example():
+    status, body = fee_check_response({"fee": "155", "bedrooms": "1", "people": "2"})
+    assert status == 200 and body["ok"]
+    assert body["result"]["typical"] == pytest.approx(112.8935, abs=1e-4)
+    assert body["result"]["verdict"] == "well_above" and body["verdictTitle"] == "Well above typical"
+    assert body["engine"].startswith("nyc-bill-check ")
+    assert body["peer"].startswith("A 1-bedroom apartment in a building with 5+ units in Manhattan")
+    assert sum(row["cost"] for row in body["lines"]) == pytest.approx(body["result"]["typical"])
+    json.dumps(body)   # everything is JSON-serialisable
+
+
+def test_all_parameters():
+    status, body = fee_check_response({
+        "fee": "320", "electricity": "1", "cooking_gas": "true", "heat": "1", "hot_water": "yes",
+        "heat_fuel": "gas", "water_fuel": "gas", "borough": "Brooklyn", "type": "apt24",
+        "bedrooms": "2", "people": "3", "ac": "1"})
+    assert status == 200
+    assert body["result"]["typical"] == pytest.approx(275.1185, abs=1e-4)
+    assert body["result"]["ug"]["name"] == "National Grid"
+
+
+def test_sqft_overrides_bedrooms():
+    _, by_bedrooms = fee_check_response({"fee": "155", "bedrooms": "1"})
+    _, by_sqft = fee_check_response({"fee": "155", "bedrooms": "1", "sqft": "1200"})
+    assert by_bedrooms["sqft"] == 700 and by_sqft["sqft"] == 1200
+    assert by_sqft["result"]["typical"] > by_bedrooms["result"]["typical"]
+
+
+@pytest.mark.parametrize("params, message", [
+    ({}, "'fee' is required"),
+    ({"fee": "abc"}, "'fee' must be a number"),
+    ({"fee": "nan"}, "'fee' must be a number"),
+    ({"fee": "0"}, "monthly fee"),
+    ({"fee": "100", "electricity": "0"}, "at least one"),
+    ({"fee": "100", "ac": "maybe"}, "'ac' must be 1 or 0"),
+    ({"fee": "100", "borough": "hoboken"}, "borough"),
+    ({"fee": "100", "type": "castle"}, "housing type"),
+    ({"fee": "100", "heat": "1", "heat_fuel": "oil"}, "fuel"),
+])
+def test_bad_requests_get_plain_english_400s(params, message):
+    status, body = fee_check_response(params)
+    assert status == 400 and not body["ok"] and message in body["error"]
+
+
+@pytest.fixture(scope="module")
+def server():
+    spec = importlib.util.spec_from_file_location("fee_check_function", ROOT / "api" / "fee_check.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    httpd = HTTPServer(("127.0.0.1", 0), module.handler)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{httpd.server_address[1]}"
+    httpd.shutdown()
+
+
+def test_deployed_handler_over_http(server):
+    with urllib.request.urlopen(f"{server}/api/fee_check?fee=155&bedrooms=1&people=2") as res:
+        assert res.status == 200
+        assert res.headers["Content-Type"].startswith("application/json")
+        assert "s-maxage" in res.headers["Cache-Control"]
+        assert res.headers["Access-Control-Allow-Origin"] == "*"
+        body = json.loads(res.read())
+    assert body["ok"] and body["result"]["verdict"] == "well_above"
+
+    with pytest.raises(urllib.error.HTTPError) as error:
+        urllib.request.urlopen(f"{server}/api/fee_check?fee=0")
+    assert error.value.code == 400
+    assert error.value.headers["Cache-Control"] == "no-store"
+    assert "monthly fee" in json.loads(error.value.read())["error"]

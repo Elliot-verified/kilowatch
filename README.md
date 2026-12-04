@@ -2,6 +2,15 @@
 
 An iOS app that links to a customer's Con Edison account, explains their electric bill in plain English, and shows how their usage compares with similar homes nearby and with friends who opt in.
 
+## Fee Check
+
+The front door of Kilowatch: is the flat energy fee a landlord charges in line with similar New York homes? It needs no utility account and uses public data. If the fee runs high, it drafts a letter to the landlord.
+
+- **Web app** in `web/`: a static page plus a Python engine (`nyc_bill_check`, Team 107's model) served as a Vercel function. See `web/README.md`.
+- **iOS app**: the same check is the first tab (`Kilowatch/Features/FeeCheck/`), with a Swift port of the model that runs offline. Its tests pin it to the same reference values as the web page.
+
+The bill-import features below remain in the iOS app under "My usage".
+
 ## Product sketch
 
 ### Who it's for

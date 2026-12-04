@@ -1,0 +1,1 @@
+openpyxl  # only needed for build/build_xlsx.py
